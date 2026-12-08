@@ -68,21 +68,23 @@ void drawText(const char* text, int x, int y, unsigned int color) {
 
 // --- УЛУЧШЕННЫЕ МОДЕЛЬКИ ---
 void drawPart(int type, int x, int y, int isBroken) {
-    unsigned int baseC = 0xFF005500;
-    unsigned int chipC = 0xFF00FF00;
-    unsigned int goldC = 0xFFFFFF00;
+    unsigned int baseC = 0xFF004400; // Темно-зеленая плата
+    unsigned int chipC = 0xFF00FF00; // Ярко-зеленый чип
+    unsigned int goldC = 0xFFFFFF00; // Золотые контакты
     
     if (isBroken) {
-        baseC = 0xFF220000; chipC = 0xFF880000; goldC = 0xFF444400;
+        baseC = 0xFF220000; // Темно-красная (горелая) плата
+        chipC = 0xFFFF0000; // Красный (сгоревший) чип
+        goldC = 0xFF000000; // Черные контакты
     }
 
     // Базовая плата
     drawRect(x + 2, y + 2, 26, 26, baseC);
     
+    // Уникальные узоры для разных деталей
     if (type == 0) { // Процессор
         drawRect(x + 8, y + 8, 14, 14, chipC);
-        drawRect(x + 10, y + 10, 10, 10, 0xFF000000);
-        drawRect(x + 12, y + 12, 6, 6, goldC); // Ядро
+        drawRect(x + 10, y + 10, 10, 10, goldC);
     } else if (type == 1) { // Конденсатор
         drawRect(x + 6, y + 10, 18, 10, chipC);
         drawRect(x + 8, y + 12, 4, 6, goldC);
@@ -92,7 +94,7 @@ void drawPart(int type, int x, int y, int isBroken) {
         drawRect(x + 13, y - 2, 4, 8, goldC);
     } else if (type == 3) { // Чип памяти
         drawRect(x + 4, y + 4, 22, 22, chipC);
-        for(int i=0; i<3; i++) drawRect(x + 6, y + 6 + i*6, 18, 2, 0xFF000000);
+        for(int i=0; i<3; i++) drawRect(x + 6, y + 6 + i*6, 18, 2, goldC);
     } else if (type == 4) { // Разъем
         drawRect(x + 4, y + 12, 8, 6, goldC);
         drawRect(x + 18, y + 12, 8, 6, goldC);
@@ -110,9 +112,10 @@ void drawPart(int type, int x, int y, int isBroken) {
         drawRect(x + 10, y + 10, 10, 10, 0xFF00AAAA);
     }
 
-    // Трещины для сломанных
+    // Трещины и выгоревшие пятна для сломанных
     if (isBroken) {
-        for(int i=0; i<8; i++) drawRect(x + 6 + i*2, y + 6 + i*2, 2, 2, 0xFFFFFFFF);
+        for(int i=0; i<6; i++) drawRect(x + 6 + i*3, y + 6 + i*3, 2, 2, 0xFFFFFFFF); // Трещина
+        drawRect(x + 18, y + 18, 6, 6, 0xFF000000); // Черное пятно
     }
 }
 
@@ -125,8 +128,9 @@ int main() {
     SceCtrlData pad;
     srand(0x12345678);
 
-    int state = 0; // 0: Прием, 1: Ремонт, 2: Прошивка, 3: Финал
+    int state = 0; 
     int dialogueID = rand() % 5;
+    int safeStart = 0; // Защита от случайного нажатия при запуске
     
     int parts[9] = {0,1,2,3,4,5,6,7,8};
     int broken[9] = {0};
@@ -154,6 +158,9 @@ int main() {
     while (1) {
         sceCtrlPeekBufferPositive(&pad, 1);
         
+        // Пропускаем первые 10 кадров, чтобы кнопки "отлипли"
+        if (safeStart < 10) { safeStart++; prevButtons = pad.Buttons; continue; }
+        
         if (pad.Lx < 100 || (pad.Buttons & PSP_CTRL_LEFT)) cursorX -= 5;
         if (pad.Lx > 150 || (pad.Buttons & PSP_CTRL_RIGHT)) cursorX += 5;
         if (pad.Ly < 100 || (pad.Buttons & PSP_CTRL_UP)) cursorY -= 5;
@@ -165,7 +172,6 @@ int main() {
         if (state == 0) { // Экран приема
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
                 state = 1;
-                // Ломаем детали
                 partsToFix = 3 + rand() % 3;
                 for(int i=0; i<9; i++) { broken[i] = 0; empty[i] = 0; }
                 for(int i=0; i<partsToFix; i++) {
@@ -175,6 +181,7 @@ int main() {
             }
         } else if (state == 1) { // Ремонт
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
+                // Имплант
                 if (cursorX > 40 && cursorX < 210 && cursorY > 60 && cursorY < 210) {
                     int gx = (cursorX - 40) / 55;
                     int gy = (cursorY - 60) / 50;
@@ -187,7 +194,9 @@ int main() {
                             fixedCount++;
                         }
                     }
-                } else if (cursorX > 300 && cursorX < 380 && cursorY > 150 && cursorY < 230) {
+                } 
+                // Коробка
+                else if (cursorX > 300 && cursorX < 380 && cursorY > 150 && cursorY < 230) {
                     if (hasPartInHand == -1) hasPartInHand = rand() % 9;
                 }
             }
@@ -230,25 +239,24 @@ int main() {
         drawText("РИПЕРДОК", 10, 8, 0xFF00FFFF);
         
         if (state == 0) { // Рука и Диалог
-            // Диалог
             drawRect(20, 40, 440, 40, 0xFF000000);
             drawRect(20, 40, 440, 2, 0xFF00FFFF);
             drawRect(20, 78, 440, 2, 0xFF00FFFF);
             drawText("КЛИЕНТ:", 30, 48, 0xFFFFFF00);
             drawText(clientLines[dialogueID], 90, 48, 0xFFFFFFFF);
             
-            // Рука (Статичная)
+            // Рука
             drawRect(50, 100, 60, 100, 0xFF444444); 
             drawRect(90, 120, 40, 60, 0xFF555555); // Ладонь
             drawRect(120, 110, 10, 20, 0xFF555555); // Палец 1
             drawRect(120, 140, 10, 20, 0xFF555555); // Палец 2
-            drawPart(0, 110, 130, 1); // Сломанный чип на руке
+            drawPart(0, 110, 130, 1); // Чип
             
             drawText("НАЖМИ КВАДРАТ ЧТОБЫ ВЗЯТЬ", 150, 220, 0xFFAAAAAA);
         }
         else if (state == 1) { // Ремонт
             drawText("ЗАМЕНИ СЛОМАННЫЕ ДЕТАЛИ", 120, 40, 0xFFFFFFFF);
-            drawRect(40, 60, 170, 150, 0xFF333333); // Чип
+            drawRect(40, 60, 170, 150, 0xFF222222); // Чип
             for(int y=0; y<3; y++) {
                 for(int x=0; x<3; x++) {
                     int idx = y*3 + x;
