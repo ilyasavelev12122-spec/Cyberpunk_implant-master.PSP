@@ -24,7 +24,7 @@ void drawRect(int x, int y, int w, int h, unsigned int color) {
     }
 }
 
-// Шрифт 7x7 (УВЕЛИЧЕННЫЙ И ЖИРНЫЙ)
+// Шрифт 7x7
 void drawChar(char c, int x, int y, unsigned int color) {
     unsigned char pattern[7] = {0};
     switch(c) {
@@ -53,7 +53,7 @@ void drawChar(char c, int x, int y, unsigned int color) {
     }
     for (int row = 0; row < 7; row++) {
         for (int col = 0; col < 7; col++) {
-            if (pattern[row] & (1 << (6 - col))) drawRect(x + col * 3, y + row * 3, 3, 3, color); // Масштаб х3
+            if (pattern[row] & (1 << (6 - col))) drawRect(x + col * 3, y + row * 3, 3, 3, color);
         }
     }
 }
@@ -119,6 +119,7 @@ int main() {
     int partsToFix = 0;
     int fixedCount = 0;
     int holdingImplant = 0;
+    int hasNewPart = 0; // Держим ли новую деталь
     
     int combo[6] = {0}; 
     int comboLength = 4;
@@ -126,11 +127,11 @@ int main() {
     int showFail = 0;
     int prevButtons = 0;
     int diagTimer = 0;
-    int tutorialStep = 0; // Для обучалки
 
     while (1) {
         sceCtrlPeekBufferPositive(&pad, 1);
 
+        // Движение курсора (стик и крестовина)
         if (pad.Lx < 100 || (pad.Buttons & PSP_CTRL_LEFT)) cursorX -= 5;
         if (pad.Lx > 150 || (pad.Buttons & PSP_CTRL_RIGHT)) cursorX += 5;
         if (pad.Ly < 100 || (pad.Buttons & PSP_CTRL_UP)) cursorY -= 5;
@@ -138,6 +139,7 @@ int main() {
         if (cursorX < 10) cursorX = 10; if (cursorX > SCREEN_WIDTH - 10) cursorX = SCREEN_WIDTH - 10;
         if (cursorY < 10) cursorY = 10; if (cursorY > SCREEN_HEIGHT - 10) cursorY = SCREEN_HEIGHT - 10;
 
+        // --- ЛОГИКА ---
         if (state == 0) { 
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
                 if (cursorX > 50 && cursorX < 150 && cursorY > 100 && cursorY < 180) holdingImplant = 1;
@@ -162,29 +164,43 @@ int main() {
             }
         }
         else if (state == 3) { 
-            if ((pad.Buttons & PSP_CTRL_LEFT) && !(prevButtons & PSP_CTRL_LEFT)) selectedPart--;
-            if ((pad.Buttons & PSP_CTRL_RIGHT) && !(prevButtons & PSP_CTRL_RIGHT)) selectedPart++;
-            if (selectedPart < -1) selectedPart = -1; 
-            if (selectedPart >= 9) selectedPart = 8;
-
+            // Проверяем, куда нажали (чип или лоток)
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
-                if (selectedPart == -1) { 
-                    if (antennaState == 1) { antennaState = 2; } 
-                    else if (antennaState == 2) { antennaState = 3; } 
-                } else {
-                    if (partState[selectedPart] == 1) { partState[selectedPart] = 2; } 
-                    else if (partState[selectedPart] == 2) { partState[selectedPart] = 3; } 
+                
+                // 1. Если навели на чип (снять/поставить)
+                if (cursorX > 160 && cursorX < 330 && cursorY > 70 && cursorY < 240) {
+                    int gx = (cursorX - 180) / 40;
+                    int gy = (cursorY - 90) / 40;
+                    if (gx >= 0 && gx < 3 && gy >= 0 && gy < 3) {
+                        int idx = gy * 3 + gx;
+                        if (partState[idx] == 1) { partState[idx] = 2; } // Сняли
+                        else if (partState[idx] == 2 && hasNewPart) { partState[idx] = 3; hasNewPart = 0; } // Поставили
+                    }
+                }
+                // 2. Если навели на антенну
+                else if (cursorX > 220 && cursorX < 260 && cursorY > 40 && cursorY < 80) {
+                    if (antennaState == 1) { antennaState = 2; }
+                    else if (antennaState == 2 && hasNewPart) { antennaState = 3; hasNewPart = 0; }
+                }
+                // 3. Если навели на лоток (взять новую)
+                else if (cursorX > 380 && cursorX < 460 && cursorY > 150 && cursorY < 230) {
+                    if (!hasNewPart) hasNewPart = 1;
                 }
             }
             
+            // Прошивка
             if ((pad.Buttons & PSP_CTRL_TRIANGLE) && !(prevButtons & PSP_CTRL_TRIANGLE)) {
-                if (selectedPart == -1) {
-                    if (antennaState == 3) { state = 4; comboLength = 4; generateCombo(combo, comboLength); miniGameIndex = 0; }
-                } else {
-                    if (partState[selectedPart] == 3) { state = 4; comboLength = 4; generateCombo(combo, comboLength); miniGameIndex = 0; }
+                if (cursorX > 160 && cursorX < 330 && cursorY > 70 && cursorY < 240) {
+                    int gx = (cursorX - 180) / 40;
+                    int gy = (cursorY - 90) / 40;
+                    if (gx >= 0 && gx < 3 && gy >= 0 && gy < 3) {
+                        int idx = gy * 3 + gx;
+                        if (partState[idx] == 3) { state = 4; comboLength = 4; generateCombo(combo, comboLength); miniGameIndex = 0; selectedPart = idx; }
+                    }
                 }
             }
 
+            // Проверка на финал
             int allFixed = 1;
             for(int i=0; i<9; i++) if (partState[i] != 0 && partState[i] != 2) allFixed = 0;
             if (antennaState == 1 || antennaState == 3) allFixed = 0;
@@ -210,11 +226,7 @@ int main() {
                         miniGameIndex++;
                         if (miniGameIndex >= comboLength) { 
                             if (comboLength == 6) { state = 2; } 
-                            else { 
-                                if (selectedPart == -1) { antennaState = 0; } 
-                                else { partState[selectedPart] = 0; }
-                                state = 3; 
-                            }
+                            else { partState[selectedPart] = 0; state = 3; } // Успешная прошивка
                         } 
                     } else { showFail = 60; }
                 }
@@ -240,7 +252,7 @@ int main() {
         }
         else if (state == 6) { 
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
-                state = 0; fixedCount = 0; holdingImplant = 0;
+                state = 0; fixedCount = 0; holdingImplant = 0; hasNewPart = 0;
             }
         }
 
@@ -259,9 +271,8 @@ int main() {
             drawRect(50, 100, 100, 80, 0xFF111111); 
             if (!holdingImplant) { 
                 drawPart(0, 80, 120, 1); 
-                drawTextOutlined("ВОЗЬМИ ЧИП", 170, 110, 0xFFFFFFFF); 
-            }
-            else { drawPart(0, cursorX, cursorY, 1); }
+                drawTextOutlined("ВОЗЬМИ ЧИП", 200, 120, 0xFFFFFFFF); 
+            } else { drawPart(0, cursorX, cursorY, 1); }
             drawTextOutlined("НАВЕДИСЬ И ЖМИ КВАДРАТ", 60, 240, 0xFFFF0000);
         }
         else if (state == 1) { 
@@ -274,7 +285,9 @@ int main() {
             drawRect(SCREEN_WIDTH/2 - 100, 130, diagTimer * 2, 10, 0xFF00FFFF);
         }
         else if (state == 3) { 
-            drawTextOutlined("ПОЧИНИ ДЕТАЛИ", 140, 40, 0xFFFFFFFF);
+            drawTextOutlined("ПОЧИНИ ДЕТАЛИ", 140, 35, 0xFFFFFFFF);
+            
+            // Плата 3x3
             int cx = 180, cy = 90;
             drawRect(cx - 10, cy - 10, 130, 130, 0xFF111111);
             for(int y=0; y<3; y++) {
@@ -287,22 +300,21 @@ int main() {
             }
             drawAntenna(cx + 45, cy - 10, antennaState);
 
-            if (selectedPart == -1) drawRect(cx + 40, cy - 25, 30, 30, 0x5500FFFF);
-            else {
-                int selX = cx + (selectedPart % 3)*40;
-                int selY = cy + (selectedPart / 3)*40;
-                drawRect(selX - 2, selY - 2, 10, 2, 0xFF00FFFF);
-                drawRect(selX - 2, selY - 2, 2, 10, 0xFF00FFFF);
-                drawRect(selX + 18, selY - 2, 10, 2, 0xFF00FFFF);
-                drawRect(selX + 26, selY - 2, 2, 10, 0xFF00FFFF);
-                drawRect(selX - 2, selY + 26, 10, 2, 0xFF00FFFF);
-                drawRect(selX - 2, selY + 18, 2, 10, 0xFF00FFFF);
-                drawRect(selX + 18, selY + 26, 10, 2, 0xFF00FFFF);
-                drawRect(selX + 26, selY + 18, 2, 10, 0xFF00FFFF);
+            // Лоток с деталями
+            drawRect(380, 150, 80, 80, 0xFFAAAA00); // Желтый лоток
+            drawTextOutlined("ЛОТОК", 390, 160, 0xFF000000);
+            
+            if (hasNewPart) {
+                // Рисуем новую деталь на курсоре
+                drawPart(0, cursorX, cursorY, 0); 
             }
 
+            // Курсор
+            drawRect(cursorX - 2, cursorY - 2, 5, 5, 0xFFFF00FF);
+            drawRect(cursorX - 1, cursorY - 1, 3, 3, 0xFFFFFFFF);
+
             // Подсказки
-            drawTextOutlined("КВАДРАТ - СНЯТЬ", 10, 230, 0xFFFFFF00);
+            drawTextOutlined("КВАДРАТ - ВЗЯТЬ/СНЯТЬ", 10, 230, 0xFFFFFF00);
             drawTextOutlined("ТРЕУГОЛЬНИК - ПРОШИТЬ", 10, 250, 0xFFFFFF00);
 
             int allFixed = 1;
@@ -355,9 +367,6 @@ int main() {
             drawTextOutlined("КЛИЕНТ ДОВОЛЕН", 140, 180, 0xFFFFFFFF);
             drawTextOutlined("НАЖМИ КВАДРАТ", 140, 240, 0xFFAAAAAA);
         }
-
-        drawRect(cursorX - 2, cursorY - 2, 5, 5, 0xFFFF00FF);
-        drawRect(cursorX - 1, cursorY - 1, 3, 3, 0xFFFFFFFF);
 
         sceDisplayWaitVblankStart();
     }
