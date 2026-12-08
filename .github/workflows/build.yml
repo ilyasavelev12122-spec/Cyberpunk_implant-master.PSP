@@ -1,21 +1,36 @@
 name: Build PSP Game
-on: [push, workflow_dispatch]
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
+
       - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential cmake pkg-config libarchive-tools wget
-      - name: Download PSPDEV
+
+      - name: Download PSPDEV Toolchain
         run: |
-          wget https://github.com/pspdev/pspdev/releases/download/20240115/pspdev-ubuntu-latest.tar.gz
+          # СКАЧИВАЕМ АКТУАЛЬНУЮ ВЕРСИЮ (тег latest)
+          wget https://github.com/pspdev/pspdev/releases/latest/download/pspdev-ubuntu-latest.tar.gz
           tar -xzf pspdev-ubuntu-latest.tar.gz
           echo "$PWD/pspdev/bin" >> $GITHUB_PATH
-      - name: Build
-        run: make
+          echo "PSPDEV=$PWD/pspdev" >> $GITHUB_ENV
+
+      - name: Build with Makefile
+        run: |
+          export PSPDEV=${{ env.PSPDEV }}
+          export PATH=$PATH:$PSPDEV/bin
+          make
+
       - name: Upload EBOOT
         uses: actions/upload-artifact@v4
         with:
