@@ -1,0 +1,23 @@
+name: Build PSP Game
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake pkg-config libarchive-tools wget
+      - name: Download PSPDEV
+        run: |
+          wget https://github.com/pspdev/pspdev/releases/download/20240115/pspdev-ubuntu-latest.tar.gz
+          tar -xzf pspdev-ubuntu-latest.tar.gz
+          echo "$PWD/pspdev/bin" >> $GITHUB_PATH
+      - name: Build
+        run: make
+      - name: Upload EBOOT
+        uses: actions/upload-artifact@v4
+        with:
+          name: EBOOT
+          path: EBOOT.PBP
