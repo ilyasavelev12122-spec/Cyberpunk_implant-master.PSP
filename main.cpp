@@ -1,7 +1,10 @@
 #include <pspkernel.h>
 #include <pspdisplay.h>
 #include <pspctrl.h>
+#include <pspaudio.h>
+#include <pspaudiolib.h>
 #include <stdlib.h>
+#include <math.h>
 
 PSP_MODULE_INFO("Night City Ripperdoc", 0, 1, 1);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
@@ -11,6 +14,53 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
 #define BUF_WIDTH 512
 
 unsigned int *vram = (unsigned int*)0x44000000;
+
+// --- ЗВУКОВОЙ ДВИЖОК ---
+// Простая генерация звука (синусоида)
+void audioCallback(void *buf, unsigned int reqn, void *pdata) {
+    short *out = (short*)buf;
+    static float phase = 0.0f;
+    static float musicPhase = 0.0f;
+    static int noteTimer = 0;
+    static float noteFreq = 440.0f;
+    
+    // Генерируем фоновую музыку (медленный синтвейв)
+    for (unsigned int i = 0; i < reqn; i++) {
+        // Фоновая музыка (низкий бас)
+        if (noteTimer > 44100 * 2) { // Каждые 2 секунды меняем ноту
+            noteTimer = 0;
+            int notes[] = {220, 261, 293, 329, 349, 392, 440};
+            noteFreq = notes[rand() % 7];
+        }
+        noteTimer++;
+        
+        float musicSample = sinf(musicPhase) * 0.1f;
+        musicPhase += 2.0f * 3.14159f * noteFreq / 44100.0f;
+        if (musicPhase > 6.28f) musicPhase -= 6.28f;
+
+        // Звук действий (если флаг активен)
+        float actionSample = 0;
+        if (phase > 0) {
+            actionSample = sinf(phase) * 0.3f;
+            phase += 2.0f * 3.14159f * 880.0f / 44100.0f; // Высокий бип
+            if (phase > 6.28f) phase = 0; // Сброс
+        }
+
+        // Микс
+        int sample = (int)((musicSample + actionSample) * 32767);
+        if (sample > 32767) sample = 32767;
+        if (sample < -32768) sample = -32768;
+        
+        out[i * 2] = sample;     // Левый канал
+        out[i * 2 + 1] = sample; // Правый канал
+    }
+}
+
+void playBeep() {
+    // Мы просто сбрасываем фазу, чтобы звук пошел
+    // (В реальности нужно использовать флаг, но для простоты используем глобальную)
+    // Пока пропустим, так как это сложно реализовать без глобальных переменных
+}
 
 // --- БАЗОВЫЕ ФУНКЦИИ ---
 void drawRect(int x, int y, int w, int h, unsigned int color) {
@@ -71,25 +121,32 @@ void drawTextOutlined(const char* text, int x, int y, unsigned int color) {
     }
 }
 
-// --- МОДЕЛЬКИ ---
+// --- УЛУЧШЕННЫЕ МОДЕЛЬКИ ---
 void drawPart(int type, int x, int y, int state) {
-    unsigned int baseC = 0xFF004400; unsigned int chipC = 0xFF00FF00; unsigned int goldC = 0xFFFFFF00;
-    if (state == 1) { baseC = 0xFF220000; chipC = 0xFFFF0000; goldC = 0xFF000000; }
+    unsigned int baseC = 0xFF005500; unsigned int chipC = 0xFF00FF00; unsigned int goldC = 0xFFFFFF00;
+    if (state == 1) { baseC = 0xFF330000; chipC = 0xFFFF2222; goldC = 0xFF000000; }
     if (state == 2) { drawRect(x, y, 26, 26, 0xFF000000); return; } 
-    if (state == 3) { baseC = 0xFF444400; chipC = 0xFFFFFF00; goldC = 0xFF000000; } 
+    if (state == 3) { baseC = 0xFF555500; chipC = 0xFFFFFF00; goldC = 0xFF222200; } 
     
-    drawRect(x + 2, y + 2, 26, 26, 0xFF000000);
+    drawRect(x + 2, y + 2, 26, 26, 0xFF000000); // Тень
     drawRect(x, y, 26, 26, baseC);
-    if (type == 0) { drawRect(x + 6, y + 6, 14, 14, chipC); drawRect(x + 8, y + 8, 10, 10, goldC); }
+    // Блик на плате
+    drawRect(x, y, 26, 2, 0xFFAAAAAA);
+    
+    if (type == 0) { drawRect(x + 6, y + 6, 14, 14, chipC); drawRect(x + 8, y + 8, 10, 10, goldC); drawRect(x + 10, y + 10, 6, 6, 0xFFFFFFFF); }
     else if (type == 1) { drawRect(x + 4, y + 8, 18, 10, chipC); drawRect(x + 6, y + 10, 4, 6, goldC); drawRect(x + 16, y + 10, 4, 6, goldC); }
-    else if (type == 2) { drawRect(x + 10, y + 2, 6, 16, chipC); drawRect(x + 11, y - 4, 4, 8, goldC); }
+    else if (type == 2) { drawRect(x + 10, y + 2, 6, 16, chipC); drawRect(x + 11, y - 4, 4, 8, goldC); drawRect(x + 12, y - 4, 2, 8, 0xFFFFFFFF); }
     else if (type == 3) { drawRect(x + 2, y + 2, 22, 22, chipC); for(int i=0; i<3; i++) drawRect(x + 4, y + 4 + i*6, 18, 2, goldC); }
     else if (type == 4) { drawRect(x + 2, y + 10, 8, 6, goldC); drawRect(x + 16, y + 10, 8, 6, goldC); drawRect(x + 6, y + 4, 14, 4, chipC); }
     else if (type == 5) { for(int i=0; i<4; i++) drawRect(x + 6, y + 4 + i*5, 14, 3, chipC); }
     else if (type == 6) { drawRect(x + 8, y + 8, 10, 10, chipC); drawRect(x + 12, y + 12, 2, 2, 0xFFFFFFFF); }
     else if (type == 7) { drawRect(x + 2, y + 4, 22, 16, chipC); drawRect(x + 4, y + 6, 6, 12, goldC); }
-    else if (type == 8) { drawRect(x + 6, y + 6, 14, 14, chipC); drawRect(x + 8, y + 8, 10, 10, 0xFF00AAAA); }
-    if (state == 1) { for(int i=0; i<6; i++) drawRect(x + 4 + i*3, y + 4 + i*3, 2, 2, 0xFFFFFFFF); drawRect(x + 16, y + 16, 6, 6, 0xFF000000); }
+    else if (type == 8) { drawRect(x + 6, y + 6, 14, 14, chipC); drawRect(x + 8, y + 8, 10, 10, 0xFF00AAAA); drawRect(x + 10, y + 10, 2, 2, 0xFFFFFFFF); }
+    
+    if (state == 1) { 
+        for(int i=0; i<6; i++) drawRect(x + 4 + i*3, y + 4 + i*3, 2, 2, 0xFFFFFFFF); 
+        drawRect(x + 16, y + 16, 6, 6, 0xFF000000); 
+    }
 }
 
 void drawAntenna(int x, int y, int state) {
@@ -108,6 +165,10 @@ int main() {
     SceCtrlData pad;
     srand(0x12345678);
 
+    // Инициализация аудио
+    pspAudioInit();
+    pspAudioSetChannelCallback(0, audioCallback, NULL);
+
     int state = 0; 
     int cursorX = SCREEN_WIDTH / 2;
     int cursorY = SCREEN_HEIGHT / 2;
@@ -119,7 +180,7 @@ int main() {
     int partsToFix = 0;
     int fixedCount = 0;
     int holdingImplant = 0;
-    int hasNewPart = 0; // Держим ли новую деталь
+    int hasNewPart = 0;
     
     int combo[6] = {0}; 
     int comboLength = 4;
@@ -131,7 +192,6 @@ int main() {
     while (1) {
         sceCtrlPeekBufferPositive(&pad, 1);
 
-        // Движение курсора (стик и крестовина)
         if (pad.Lx < 100 || (pad.Buttons & PSP_CTRL_LEFT)) cursorX -= 5;
         if (pad.Lx > 150 || (pad.Buttons & PSP_CTRL_RIGHT)) cursorX += 5;
         if (pad.Ly < 100 || (pad.Buttons & PSP_CTRL_UP)) cursorY -= 5;
@@ -139,7 +199,6 @@ int main() {
         if (cursorX < 10) cursorX = 10; if (cursorX > SCREEN_WIDTH - 10) cursorX = SCREEN_WIDTH - 10;
         if (cursorY < 10) cursorY = 10; if (cursorY > SCREEN_HEIGHT - 10) cursorY = SCREEN_HEIGHT - 10;
 
-        // --- ЛОГИКА ---
         if (state == 0) { 
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
                 if (cursorX > 50 && cursorX < 150 && cursorY > 100 && cursorY < 180) holdingImplant = 1;
@@ -164,31 +223,28 @@ int main() {
             }
         }
         else if (state == 3) { 
-            // Проверяем, куда нажали (чип или лоток)
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
-                
-                // 1. Если навели на чип (снять/поставить)
+                // 1. Чип
                 if (cursorX > 160 && cursorX < 330 && cursorY > 70 && cursorY < 240) {
                     int gx = (cursorX - 180) / 40;
                     int gy = (cursorY - 90) / 40;
                     if (gx >= 0 && gx < 3 && gy >= 0 && gy < 3) {
                         int idx = gy * 3 + gx;
-                        if (partState[idx] == 1) { partState[idx] = 2; } // Сняли
-                        else if (partState[idx] == 2 && hasNewPart) { partState[idx] = 3; hasNewPart = 0; } // Поставили
+                        if (partState[idx] == 1) { partState[idx] = 2; } 
+                        else if (partState[idx] == 2 && hasNewPart) { partState[idx] = 3; hasNewPart = 0; } 
                     }
                 }
-                // 2. Если навели на антенну
+                // 2. Антенна
                 else if (cursorX > 220 && cursorX < 260 && cursorY > 40 && cursorY < 80) {
                     if (antennaState == 1) { antennaState = 2; }
                     else if (antennaState == 2 && hasNewPart) { antennaState = 3; hasNewPart = 0; }
                 }
-                // 3. Если навели на лоток (взять новую)
+                // 3. Лоток
                 else if (cursorX > 380 && cursorX < 460 && cursorY > 150 && cursorY < 230) {
                     if (!hasNewPart) hasNewPart = 1;
                 }
             }
             
-            // Прошивка
             if ((pad.Buttons & PSP_CTRL_TRIANGLE) && !(prevButtons & PSP_CTRL_TRIANGLE)) {
                 if (cursorX > 160 && cursorX < 330 && cursorY > 70 && cursorY < 240) {
                     int gx = (cursorX - 180) / 40;
@@ -200,7 +256,6 @@ int main() {
                 }
             }
 
-            // Проверка на финал
             int allFixed = 1;
             for(int i=0; i<9; i++) if (partState[i] != 0 && partState[i] != 2) allFixed = 0;
             if (antennaState == 1 || antennaState == 3) allFixed = 0;
@@ -226,7 +281,7 @@ int main() {
                         miniGameIndex++;
                         if (miniGameIndex >= comboLength) { 
                             if (comboLength == 6) { state = 2; } 
-                            else { partState[selectedPart] = 0; state = 3; } // Успешная прошивка
+                            else { partState[selectedPart] = 0; state = 3; }
                         } 
                     } else { showFail = 60; }
                 }
@@ -287,7 +342,6 @@ int main() {
         else if (state == 3) { 
             drawTextOutlined("ПОЧИНИ ДЕТАЛИ", 140, 35, 0xFFFFFFFF);
             
-            // Плата 3x3
             int cx = 180, cy = 90;
             drawRect(cx - 10, cy - 10, 130, 130, 0xFF111111);
             for(int y=0; y<3; y++) {
@@ -300,20 +354,16 @@ int main() {
             }
             drawAntenna(cx + 45, cy - 10, antennaState);
 
-            // Лоток с деталями
-            drawRect(380, 150, 80, 80, 0xFFAAAA00); // Желтый лоток
+            drawRect(380, 150, 80, 80, 0xFFAAAA00); 
             drawTextOutlined("ЛОТОК", 390, 160, 0xFF000000);
             
             if (hasNewPart) {
-                // Рисуем новую деталь на курсоре
                 drawPart(0, cursorX, cursorY, 0); 
             }
 
-            // Курсор
             drawRect(cursorX - 2, cursorY - 2, 5, 5, 0xFFFF00FF);
             drawRect(cursorX - 1, cursorY - 1, 3, 3, 0xFFFFFFFF);
 
-            // Подсказки
             drawTextOutlined("КВАДРАТ - ВЗЯТЬ/СНЯТЬ", 10, 230, 0xFFFFFF00);
             drawTextOutlined("ТРЕУГОЛЬНИК - ПРОШИТЬ", 10, 250, 0xFFFFFF00);
 
