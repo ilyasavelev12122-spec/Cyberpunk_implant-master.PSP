@@ -1,5 +1,6 @@
 #include <pspkernel.h>
 #include <pspdisplay.h>
+#include <pspctrl.h>
 
 PSP_MODULE_INFO("Night City Ripperdoc", 0, 1, 1);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
@@ -22,56 +23,137 @@ void drawRect(int x, int y, int w, int h, unsigned int color) {
     }
 }
 
-// Минималистичная иконка: Чип (Процессор)
-void drawChipIcon(int x, int y, unsigned int color) {
-    drawRect(x + 4, y + 4, 8, 8, color); // Основа
-    drawRect(x, y + 6, 12, 4, color);    // Контакты
-    drawRect(x + 6, y, 4, 12, color);    // Контакты
-}
-
-// Минималистичная иконка: Глаз (Оптика)
-void drawEyeIcon(int x, int y, unsigned int color) {
-    drawRect(x, y + 4, 12, 4, color);    // Горизонтальная линия
-    drawRect(x + 4, y + 2, 4, 8, color); // Зрачок
-}
-
-// Минималистичная иконка: Рука (Протез)
-void drawArmIcon(int x, int y, unsigned int color) {
-    drawRect(x + 2, y + 2, 8, 8, color); // Ладонь
-    drawRect(x + 2, y, 4, 4, color);     // Палец 1
-    drawRect(x + 8, y, 4, 4, color);     // Палец 2
+// Рисуем текст (упрощенно, палочками, только для нужных слов)
+// 0 - пусто, 1 - пиксель
+void drawText(const char* text, int x, int y, unsigned int color) {
+    // Очень простой вывод, просто чтобы видеть слова
+    // В реальной игре тут нужен нормальный шрифт
+    int cx = x;
+    while (*text) {
+        drawRect(cx, y, 4, 6, color); // Заглушка вместо буквы
+        cx += 6;
+        text++;
+    }
 }
 
 int main() {
     sceDisplaySetFrameBuf(vram, BUF_WIDTH, PSP_DISPLAY_PIXEL_FORMAT_8888, 1);
-    sceDisplayWaitVblankStart();
+    sceCtrlSetSamplingCycle(0);
+    sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
+    SceCtrlData pad;
+    
+    // Состояние игры
+    int state = 0; // 0 = Взять, 1 = Установить, 2 = Прошить, 3 = Мини-игра
+    int cursorPos = 0; // 0 = левый слот, 1 = правый слот
+    int hasPart = 0;   // Взяли ли деталь
+    int partInstalled = 0; // Установлена ли
+    int miniGameIndex = 0; // Текущий шаг в мини-игре
+    int miniGameTimer = 0;
+    
+    // Кнопки для мини-игры (0 = Крест, 1 = Круг, 2 = Квадрат, 3 = Треугольник)
+    int combo[4] = {0, 1, 2, 3}; 
+    
+    int prevButtons = 0;
 
     while (1) {
-        // 1. Серый стол (фон) - заливаем темно-серым
-        drawRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0xFF2A2A2A);
-
-        // 2. "Презент" - синий круг/квадрат в центре
-        // Рисуем круг вручную (или квадрат со сглаженными краями)
-        drawRect(SCREEN_WIDTH/2 - 50, SCREEN_HEIGHT/2 - 50, 100, 100, 0xFF003366);
-        drawRect(SCREEN_WIDTH/2 - 40, SCREEN_HEIGHT/2 - 40, 80, 80, 0xFF0066CC);
-
-        // 3. Верхняя панель (тёмная полоса)
-        drawRect(0, 0, SCREEN_WIDTH, 40, 0xFF111111);
-        // Наша иконка чипа в углу
-        drawChipIcon(20, 14, 0xFF00FFFF); // Циан
-
-        // 4. Нижняя панель (для кнопок)
-        drawRect(0, SCREEN_HEIGHT - 40, SCREEN_WIDTH, 40, 0xFF111111);
+        sceCtrlPeekBufferPositive(&pad, 1);
         
-        // Наши иконки на панели
-        drawEyeIcon(50, SCREEN_HEIGHT - 25, 0xFFFFFF00); // Желтый
-        drawArmIcon(150, SCREEN_HEIGHT - 25, 0xFFFF00FF); // Маджента
+        // Логика навигации (Стик влево/вправо)
+        if (pad.Lx < 100 && cursorPos > 0) cursorPos = 0;
+        if (pad.Lx > 150 && cursorPos < 1) cursorPos = 1;
 
-        // 5. Неоновая рамка вокруг экрана (минимализм)
-        drawRect(0, 0, SCREEN_WIDTH, 2, 0xFF00FFFF); // Верх
-        drawRect(0, SCREEN_HEIGHT - 2, SCREEN_WIDTH, 2, 0xFF00FFFF); // Низ
-        drawRect(0, 0, 2, SCREEN_HEIGHT, 0xFF00FFFF); // Лево
-        drawRect(SCREEN_WIDTH - 2, 0, 2, SCREEN_HEIGHT, 0xFF00FFFF); // Право
+        // Логика нажатий
+        if (state == 0) {
+            // Берем деталь
+            if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
+                if (cursorPos == 0) { hasPart = 1; state = 1; } // Взяли
+            }
+        } else if (state == 1) {
+            // Устанавливаем деталь
+            if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
+                if (cursorPos == 1 && hasPart) { partInstalled = 1; state = 2; }
+            }
+        } else if (state == 2) {
+            // Переход к прошивке (наводим на центр и жмем треугольник)
+            if ((pad.Buttons & PSP_CTRL_TRIANGLE) && !(prevButtons & PSP_CTRL_TRIANGLE)) {
+                if (partInstalled) { state = 3; miniGameIndex = 0; }
+            }
+        } else if (state == 3) {
+            // Мини-игра (танцы)
+            miniGameTimer++;
+            if (miniGameTimer > 60) { // Если не успел за секунду - проиграл (сброс)
+                miniGameTimer = 0;
+                miniGameIndex = 0;
+            }
+            
+            // Проверяем нажатия
+            if ((pad.Buttons & PSP_CTRL_CROSS) && !(prevButtons & PSP_CTRL_CROSS)) {
+                if (combo[miniGameIndex] == 0) { miniGameIndex++; miniGameTimer = 0; }
+                else { miniGameIndex = 0; } // Ошибка
+            }
+            if ((pad.Buttons & PSP_CTRL_CIRCLE) && !(prevButtons & PSP_CTRL_CIRCLE)) {
+                if (combo[miniGameIndex] == 1) { miniGameIndex++; miniGameTimer = 0; }
+                else { miniGameIndex = 0; }
+            }
+            if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
+                if (combo[miniGameIndex] == 2) { miniGameIndex++; miniGameTimer = 0; }
+                else { miniGameIndex = 0; }
+            }
+            if ((pad.Buttons & PSP_CTRL_TRIANGLE) && !(prevButtons & PSP_CTRL_TRIANGLE)) {
+                if (combo[miniGameIndex] == 3) { miniGameIndex++; miniGameTimer = 0; }
+                else { miniGameIndex = 0; }
+            }
+            
+            // Если прошли все 4 шага
+            if (miniGameIndex >= 4) {
+                state = 0; // Возвращаемся в начало (успех!)
+                hasPart = 0;
+                partInstalled = 0;
+            }
+        }
+
+        prevButtons = pad.Buttons;
+
+        // --- РЕНДЕР ---
+        // 1. Очистка (тёмный фон)
+        drawRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0xFF1A1A1A);
+
+        // 2. Интерфейс
+        if (state == 0) {
+            // "Возьми деталь" (Квадрат в левом слоте)
+            drawRect(100, 100, 50, 50, 0xFF333333); // Пустой слот
+            if (cursorPos == 0) drawRect(95, 95, 60, 60, 0xFF00FFFF); // Неоновая рамка
+            drawText("ВОЗЬМИ ДЕТАЛЬ (КВАДРАТ)", 100, 60, 0xFFFFFFFF);
+        } 
+        else if (state == 1) {
+            // "Установи деталь" (в правом слоте)
+            drawRect(300, 100, 50, 50, 0xFF333333); // Пустой слот
+            if (cursorPos == 1) drawRect(295, 95, 60, 60, 0xFF00FFFF);
+            drawText("УСТАНОВИ (КВАДРАТ)", 300, 60, 0xFFFFFFFF);
+            if (hasPart) drawRect(100, 100, 50, 50, 0xFFFFFF00); // Деталь в руках
+        }
+        else if (state == 2) {
+            // "Прошей" (Треугольник)
+            drawRect(SCREEN_WIDTH/2 - 30, SCREEN_HEIGHT/2 - 30, 60, 60, 0xFF00FF00);
+            drawText("ПРОШИТЬ (ТРЕУГОЛЬНИК)", SCREEN_WIDTH/2 - 60, SCREEN_HEIGHT/2 - 60, 0xFFFFFFFF);
+        }
+        else if (state == 3) {
+            // Мини-игра
+            drawText("ПРОШИВКА: ЖМИ ПОСЛЕДОВАТЕЛЬНО", SCREEN_WIDTH/2 - 100, 50, 0xFFFFFF00);
+            
+            // Рисуем подсказки (какая кнопка нужна)
+            for (int i = 0; i < 4; i++) {
+                if (i < miniGameIndex) {
+                    drawRect(150 + i * 40, 100, 30, 30, 0xFF555555); // Пройдено
+                } else if (i == miniGameIndex) {
+                    // Текущая кнопка (мигает)
+                    unsigned int c = (miniGameTimer % 20 < 10) ? 0xFF00FFFF : 0xFF0000FF;
+                    drawRect(150 + i * 40, 100, 30, 30, c); 
+                } else {
+                    drawRect(150 + i * 40, 100, 30, 30, 0xFF333333); // Будущее
+                }
+            }
+        }
 
         sceDisplayWaitVblankStart();
     }
