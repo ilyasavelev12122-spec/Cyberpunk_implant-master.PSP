@@ -16,18 +16,14 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
 unsigned int *vram = (unsigned int*)0x44000000;
 
 // --- ЗВУКОВОЙ ДВИЖОК ---
-// Простая генерация звука (синусоида)
 void audioCallback(void *buf, unsigned int reqn, void *pdata) {
     short *out = (short*)buf;
-    static float phase = 0.0f;
     static float musicPhase = 0.0f;
     static int noteTimer = 0;
     static float noteFreq = 440.0f;
     
-    // Генерируем фоновую музыку (медленный синтвейв)
     for (unsigned int i = 0; i < reqn; i++) {
-        // Фоновая музыка (низкий бас)
-        if (noteTimer > 44100 * 2) { // Каждые 2 секунды меняем ноту
+        if (noteTimer > 44100 * 2) { 
             noteTimer = 0;
             int notes[] = {220, 261, 293, 329, 349, 392, 440};
             noteFreq = notes[rand() % 7];
@@ -38,28 +34,13 @@ void audioCallback(void *buf, unsigned int reqn, void *pdata) {
         musicPhase += 2.0f * 3.14159f * noteFreq / 44100.0f;
         if (musicPhase > 6.28f) musicPhase -= 6.28f;
 
-        // Звук действий (если флаг активен)
-        float actionSample = 0;
-        if (phase > 0) {
-            actionSample = sinf(phase) * 0.3f;
-            phase += 2.0f * 3.14159f * 880.0f / 44100.0f; // Высокий бип
-            if (phase > 6.28f) phase = 0; // Сброс
-        }
-
-        // Микс
-        int sample = (int)((musicSample + actionSample) * 32767);
+        int sample = (int)(musicSample * 32767);
         if (sample > 32767) sample = 32767;
         if (sample < -32768) sample = -32768;
         
-        out[i * 2] = sample;     // Левый канал
-        out[i * 2 + 1] = sample; // Правый канал
+        out[i * 2] = sample;
+        out[i * 2 + 1] = sample;
     }
-}
-
-void playBeep() {
-    // Мы просто сбрасываем фазу, чтобы звук пошел
-    // (В реальности нужно использовать флаг, но для простоты используем глобальную)
-    // Пока пропустим, так как это сложно реализовать без глобальных переменных
 }
 
 // --- БАЗОВЫЕ ФУНКЦИИ ---
@@ -128,10 +109,9 @@ void drawPart(int type, int x, int y, int state) {
     if (state == 2) { drawRect(x, y, 26, 26, 0xFF000000); return; } 
     if (state == 3) { baseC = 0xFF555500; chipC = 0xFFFFFF00; goldC = 0xFF222200; } 
     
-    drawRect(x + 2, y + 2, 26, 26, 0xFF000000); // Тень
+    drawRect(x + 2, y + 2, 26, 26, 0xFF000000); 
     drawRect(x, y, 26, 26, baseC);
-    // Блик на плате
-    drawRect(x, y, 26, 2, 0xFFAAAAAA);
+    drawRect(x, y, 26, 2, 0xFFAAAAAA); // Блик
     
     if (type == 0) { drawRect(x + 6, y + 6, 14, 14, chipC); drawRect(x + 8, y + 8, 10, 10, goldC); drawRect(x + 10, y + 10, 6, 6, 0xFFFFFFFF); }
     else if (type == 1) { drawRect(x + 4, y + 8, 18, 10, chipC); drawRect(x + 6, y + 10, 4, 6, goldC); drawRect(x + 16, y + 10, 4, 6, goldC); }
@@ -165,7 +145,6 @@ int main() {
     SceCtrlData pad;
     srand(0x12345678);
 
-    // Инициализация аудио
     pspAudioInit();
     pspAudioSetChannelCallback(0, audioCallback, NULL);
 
@@ -175,12 +154,11 @@ int main() {
     
     int parts[9] = {0,1,2,3,4,5,6,7,8};
     int partState[9] = {0}; 
-    int selectedPart = 0;
     int antennaState = 0; 
     int partsToFix = 0;
-    int fixedCount = 0;
     int holdingImplant = 0;
     int hasNewPart = 0;
+    int handAnim = 0;
     
     int combo[6] = {0}; 
     int comboLength = 4;
@@ -196,14 +174,20 @@ int main() {
         if (pad.Lx > 150 || (pad.Buttons & PSP_CTRL_RIGHT)) cursorX += 5;
         if (pad.Ly < 100 || (pad.Buttons & PSP_CTRL_UP)) cursorY -= 5;
         if (pad.Ly > 150 || (pad.Buttons & PSP_CTRL_DOWN)) cursorY += 5;
-        if (cursorX < 10) cursorX = 10; if (cursorX > SCREEN_WIDTH - 10) cursorX = SCREEN_WIDTH - 10;
-        if (cursorY < 10) cursorY = 10; if (cursorY > SCREEN_HEIGHT - 10) cursorY = SCREEN_HEIGHT - 10;
+        if (cursorX < 10) cursorX = 10; 
+        if (cursorX > SCREEN_WIDTH - 10) cursorX = SCREEN_WIDTH - 10;
+        if (cursorY < 10) cursorY = 10; 
+        if (cursorY > SCREEN_HEIGHT - 10) cursorY = SCREEN_HEIGHT - 10;
 
         if (state == 0) { 
-            if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
-                if (cursorX > 50 && cursorX < 150 && cursorY > 100 && cursorY < 180) holdingImplant = 1;
+            if (!holdingImplant) {
+                handAnim++;
+                if (handAnim > 60) { holdingImplant = 1; }
+            } else {
+                if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
+                    state = 1;
+                }
             }
-            if (holdingImplant && cursorX > 250) { holdingImplant = 0; state = 1; }
         } 
         else if (state == 1) { 
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
@@ -214,7 +198,6 @@ int main() {
             diagTimer += 2;
             if (diagTimer >= 100) { 
                 state = 3; diagTimer = 0; 
-                fixedCount = 0;
                 partsToFix = 2 + rand() % 4; 
                 for(int i=0; i<9; i++) { partState[i] = 0; }
                 for(int i=0; i<partsToFix; i++) { partState[rand() % 9] = 1; }
@@ -224,7 +207,6 @@ int main() {
         }
         else if (state == 3) { 
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
-                // 1. Чип
                 if (cursorX > 160 && cursorX < 330 && cursorY > 70 && cursorY < 240) {
                     int gx = (cursorX - 180) / 40;
                     int gy = (cursorY - 90) / 40;
@@ -234,12 +216,10 @@ int main() {
                         else if (partState[idx] == 2 && hasNewPart) { partState[idx] = 3; hasNewPart = 0; } 
                     }
                 }
-                // 2. Антенна
                 else if (cursorX > 220 && cursorX < 260 && cursorY > 40 && cursorY < 80) {
                     if (antennaState == 1) { antennaState = 2; }
                     else if (antennaState == 2 && hasNewPart) { antennaState = 3; hasNewPart = 0; }
                 }
-                // 3. Лоток
                 else if (cursorX > 380 && cursorX < 460 && cursorY > 150 && cursorY < 230) {
                     if (!hasNewPart) hasNewPart = 1;
                 }
@@ -251,7 +231,7 @@ int main() {
                     int gy = (cursorY - 90) / 40;
                     if (gx >= 0 && gx < 3 && gy >= 0 && gy < 3) {
                         int idx = gy * 3 + gx;
-                        if (partState[idx] == 3) { state = 4; comboLength = 4; generateCombo(combo, comboLength); miniGameIndex = 0; selectedPart = idx; }
+                        if (partState[idx] == 3) { state = 4; comboLength = 4; generateCombo(combo, comboLength); miniGameIndex = 0; }
                     }
                 }
             }
@@ -281,7 +261,13 @@ int main() {
                         miniGameIndex++;
                         if (miniGameIndex >= comboLength) { 
                             if (comboLength == 6) { state = 2; } 
-                            else { partState[selectedPart] = 0; state = 3; }
+                            else { 
+                                // Сброс состояния после прошивки
+                                int idx = -1;
+                                for(int i=0; i<9; i++) if(partState[i]==3) idx = i;
+                                if (idx != -1) partState[idx] = 0;
+                                state = 3; 
+                            }
                         } 
                     } else { showFail = 60; }
                 }
@@ -307,7 +293,7 @@ int main() {
         }
         else if (state == 6) { 
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
-                state = 0; fixedCount = 0; holdingImplant = 0; hasNewPart = 0;
+                state = 0; holdingImplant = 0; hasNewPart = 0;
             }
         }
 
@@ -323,12 +309,19 @@ int main() {
         drawTextOutlined("РИПЕРДОК", 10, 8, 0xFF00FFFF);
         
         if (state == 0) { 
-            drawRect(50, 100, 100, 80, 0xFF111111); 
-            if (!holdingImplant) { 
-                drawPart(0, 80, 120, 1); 
-                drawTextOutlined("ВОЗЬМИ ЧИП", 200, 120, 0xFFFFFFFF); 
-            } else { drawPart(0, cursorX, cursorY, 1); }
-            drawTextOutlined("НАВЕДИСЬ И ЖМИ КВАДРАТ", 60, 240, 0xFFFF0000);
+            // Рука клиента
+            int handX = 100 + (handAnim * 2);
+            if (handX > 250) handX = 250;
+            drawRect(handX, 120, 40, 60, 0xFF444444); // Рукав
+            drawRect(handX + 30, 130, 20, 40, 0xFF555555); // Ладонь
+            drawPart(0, handX + 20, 140, 1); // Чип в руке
+
+            drawTextOutlined("КЛИЕНТ ПРИНЕС ЧИП", 150, 50, 0xFFFFFFFF);
+            if (holdingImplant) {
+                drawTextOutlined("НАЖМИ КВАДРАТ", 150, 240, 0xFFAAAAAA);
+            } else {
+                drawTextOutlined("ПОДОЖДИ...", 150, 240, 0xFFAAAAAA);
+            }
         }
         else if (state == 1) { 
             drawTextOutlined("ЖМИ КВАДРАТ ЧТОБЫ ВСКРЫТЬ", 40, 40, 0xFFFFFFFF);
