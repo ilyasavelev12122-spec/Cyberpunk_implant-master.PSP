@@ -83,7 +83,7 @@ void drawPart(int type, int x, int y, int isBroken) {
     if (isBroken) { for(int i=0; i<6; i++) drawRect(x + 6 + i*3, y + 6 + i*3, 2, 2, 0xFFFFFFFF); drawRect(x + 18, y + 18, 6, 6, 0xFF000000); }
 }
 
-void generateCombo(int *combo) { for(int i=0; i<4; i++) combo[i] = rand() % 4; }
+void generateCombo(int *combo, int length) { for(int i=0; i<length; i++) combo[i] = rand() % 4; }
 
 int main() {
     sceDisplaySetFrameBuf(vram, BUF_WIDTH, PSP_DISPLAY_PIXEL_FORMAT_8888, 1);
@@ -93,30 +93,37 @@ int main() {
     srand(0x12345678);
 
     int state = 0; 
-    int dialogueID = 0;
-    
-    int parts[9] = {0,1,2,3,4,5,6,7,8};
-    int broken[9] = {0};
-    int empty[9] = {0};
+    // 0: Взять и положить
+    // 1: Осмотр (нажать квадрат для разбора)
+    // 2: Мини-игра разбора
+    // 3: Ремонт (линейка деталей)
+    // 4: Мини-игра прошивки
+    // 5: Чтение инфы
+    // 6: Финал
     
     int cursorX = SCREEN_WIDTH / 2;
     int cursorY = SCREEN_HEIGHT / 2;
-    int hasPartInHand = -1;
+    
+    int numParts = 9;
+    int parts[9] = {0,1,2,3,4,5,6,7,8};
+    int broken[9] = {0};
+    int empty[9] = {0};
+    int selectedPart = 0;
     int partsToFix = 0;
     int fixedCount = 0;
-    int holdingImplant = 0; // 0 = лежит, 1 = тащим
+    int holdingImplant = 0;
     
-    int combo[4] = {0, 1, 2, 3};
+    int combo[6] = {0}; // Максимум 6 кнопок для разбора
+    int comboLength = 4;
     int miniGameIndex = 0;
     int showFail = 0;
     int prevButtons = 0;
+    int readTimer = 0;
 
-    const char* clientLines[] = {
-        "МОЙ ЧИП ГОРИТ, ПОМОГИ!",
-        "НАЙДИ ПОЛОМКУ, Я ХОРОШО ЗАПЛАЧУ",
-        "ТОЛЬКО АККУРАТНО, ЭТО ДОРОГОЙ ИМПЛАНТ",
-        "ЧТО-ТО ЩЕЛКАЕТ В ГОЛОВЕ...",
-        "ПРОСТО ПОЧИНИ, БЕЗ ВОПРОСОВ"
+    const char* partInfo[] = {
+        "ЧИП: КИБЕРДЕКА", "КОНДЕНСАТОР: ПИТАНИЕ", "АНТЕННА: СВЯЗЬ", 
+        "ПАМЯТЬ: 128 ГБ", "РАЗЪЕМ: ДАННЫЕ", "КАТУШКА: СТАБИЛИЗАТОР",
+        "СЕНСОР: ТЕМПЕРАТУРА", "БАТАРЕЯ: 100%", "ОПТИКА: НОЧНОЕ ВИДЕНИЕ"
     };
 
     while (1) {
@@ -131,40 +138,24 @@ int main() {
 
         // --- ЛОГИКА ---
         if (state == 0) { 
-            if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
-                holdingImplant = 1; // Берем чип
-            }
-            
-            // Если тащим чип и довели до стола
+            if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) holdingImplant = 1;
             if (holdingImplant && cursorX > 250) {
-                holdingImplant = 0; // Кладем
+                holdingImplant = 0;
                 state = 1;
-                partsToFix = 3 + rand() % 3;
-                for(int i=0; i<9; i++) { broken[i] = 0; empty[i] = 0; }
-                for(int i=0; i<partsToFix; i++) { broken[rand() % 9] = 1; }
             }
-        } else if (state == 1) { // Ремонт
+        } 
+        else if (state == 1) { // Осмотр
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
-                // Нажали на сетку деталей
-                if (cursorX > 40 && cursorX < 210 && cursorY > 60 && cursorY < 210) {
-                    int gx = (cursorX - 40) / 55;
-                    int gy = (cursorY - 60) / 50;
-                    if (gx >= 0 && gx < 3 && gy >= 0 && gy < 3) {
-                        int idx = gy * 3 + gx;
-                        if (broken[idx] && hasPartInHand == -1) { broken[idx] = 0; empty[idx] = 1; }
-                        else if (empty[idx] && hasPartInHand != -1) { empty[idx] = 0; hasPartInHand = -1; fixedCount++; }
-                    }
-                } 
-                // Нажали на коробку с деталями
-                else if (cursorX > 300 && cursorX < 380 && cursorY > 150 && cursorY < 230) {
-                    if (hasPartInHand == -1) hasPartInHand = rand() % 9;
-                }
+                state = 2; // Начинаем разбор
+                comboLength = 6; // Для разбора 6 кнопок
+                generateCombo(combo, comboLength);
+                miniGameIndex = 0;
             }
-            if (fixedCount >= partsToFix) { state = 2; generateCombo(combo); miniGameIndex = 0; }
-        } else if (state == 2) { // Прошивка
+        } 
+        else if (state == 2) { // Мини-игра разбора
             if (showFail > 0) {
                 showFail--;
-                if (showFail == 0) { generateCombo(combo); miniGameIndex = 0; }
+                if (showFail == 0) { generateCombo(combo, comboLength); miniGameIndex = 0; }
             } else {
                 int pressed = -1;
                 if ((pad.Buttons & PSP_CTRL_CROSS) && !(prevButtons & PSP_CTRL_CROSS)) pressed = 0;
@@ -174,14 +165,64 @@ int main() {
                 if (pressed != -1) {
                     if (pressed == combo[miniGameIndex]) {
                         miniGameIndex++;
-                        if (miniGameIndex >= 4) { state = 3; } 
+                        if (miniGameIndex >= comboLength) { 
+                            state = 3; // Успех, переходим к ремонту
+                            partsToFix = 3 + rand() % 3;
+                            for(int i=0; i<9; i++) { broken[i] = 0; empty[i] = 0; }
+                            for(int i=0; i<partsToFix; i++) { broken[rand() % 9] = 1; }
+                        } 
                     } else { showFail = 60; }
                 }
             }
-        } else if (state == 3) { // Финал
+        }
+        else if (state == 3) { // Ремонт
+            if ((pad.Buttons & PSP_CTRL_LEFT) && !(prevButtons & PSP_CTRL_LEFT)) selectedPart--;
+            if ((pad.Buttons & PSP_CTRL_RIGHT) && !(prevButtons & PSP_CTRL_RIGHT)) selectedPart++;
+            if (selectedPart < 0) selectedPart = 0;
+            if (selectedPart >= numParts) selectedPart = numParts - 1;
+
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
-                state = 0; hasPartInHand = -1; fixedCount = 0; holdingImplant = 0;
-                dialogueID = rand() % 5;
+                if (broken[selectedPart]) { broken[selectedPart] = 0; empty[selectedPart] = 1; } 
+                else if (empty[selectedPart]) { empty[selectedPart] = 0; broken[selectedPart] = 0; fixedCount++; } 
+            }
+            
+            if ((pad.Buttons & PSP_CTRL_TRIANGLE) && !(prevButtons & PSP_CTRL_TRIANGLE)) {
+                if (!broken[selectedPart] && !empty[selectedPart]) {
+                    state = 4; comboLength = 4; generateCombo(combo, comboLength); miniGameIndex = 0;
+                }
+            }
+
+            if (pad.Buttons & PSP_CTRL_CIRCLE) {
+                readTimer++;
+                if (readTimer > 30) { state = 5; readTimer = 0; }
+            } else { readTimer = 0; }
+
+            if (fixedCount >= partsToFix) { state = 6; }
+        } 
+        else if (state == 4) { // Прошивка
+            if (showFail > 0) {
+                showFail--;
+                if (showFail == 0) { generateCombo(combo, comboLength); miniGameIndex = 0; }
+            } else {
+                int pressed = -1;
+                if ((pad.Buttons & PSP_CTRL_CROSS) && !(prevButtons & PSP_CTRL_CROSS)) pressed = 0;
+                if ((pad.Buttons & PSP_CTRL_CIRCLE) && !(prevButtons & PSP_CTRL_CIRCLE)) pressed = 1;
+                if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) pressed = 2;
+                if ((pad.Buttons & PSP_CTRL_TRIANGLE) && !(prevButtons & PSP_CTRL_TRIANGLE)) pressed = 3;
+                if (pressed != -1) {
+                    if (pressed == combo[miniGameIndex]) {
+                        miniGameIndex++;
+                        if (miniGameIndex >= comboLength) { state = 3; } 
+                    } else { showFail = 60; }
+                }
+            }
+        }
+        else if (state == 5) { 
+            if ((pad.Buttons & PSP_CTRL_CIRCLE) && !(prevButtons & PSP_CTRL_CIRCLE)) state = 3;
+        }
+        else if (state == 6) { 
+            if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
+                state = 0; fixedCount = 0; holdingImplant = 0;
             }
         }
 
@@ -194,51 +235,26 @@ int main() {
         drawText("РИПЕРДОК", 10, 8, 0xFF00FFFF);
         
         if (state == 0) { 
-            // Диалог
-            drawRect(20, 40, 440, 40, 0xFF000000);
-            drawRect(20, 40, 440, 2, 0xFF00FFFF);
-            drawRect(20, 78, 440, 2, 0xFF00FFFF);
-            drawText("КЛИЕНТ:", 30, 48, 0xFFFFFF00);
-            drawText(clientLines[dialogueID], 90, 48, 0xFFFFFFFF);
-            
-            // Рука (если чип не взят)
             if (!holdingImplant) {
                 drawRect(50, 100, 60, 100, 0xFF444444); 
                 drawRect(90, 120, 40, 60, 0xFF555555);
                 drawPart(0, 110, 130, 1);
                 drawText("НАЖМИ КВАДРАТ ЧТОБЫ ВЗЯТЬ", 150, 220, 0xFFAAAAAA);
             } else {
-                // Чип прилип к курсору и летит на стол
                 drawPart(0, cursorX, cursorY, 1); 
                 drawText("ПЕРЕТАЩИ ЧИП НА СТОЛ (ВПРАВО)", 120, 220, 0xFFAAAAAA);
             }
         }
         else if (state == 1) { 
-            drawText("ЗАМЕНИ СЛОМАННЫЕ ДЕТАЛИ", 120, 40, 0xFFFFFFFF);
-            drawRect(40, 60, 170, 150, 0xFF222222); 
-            for(int y=0; y<3; y++) {
-                for(int x=0; x<3; x++) {
-                    int idx = y*3 + x;
-                    int px = 50 + x*55;
-                    int py = 60 + y*50;
-                    if (empty[idx]) { drawRect(px, py, 30, 30, 0xFF000000); drawRect(px, py, 30, 2, 0xFF555555); }
-                    else { drawPart(parts[idx], px, py, broken[idx]); }
-                }
-            }
-            drawRect(300, 150, 80, 80, 0xFFAAAA00);
-            drawText("ДЕТАЛИ", 310, 180, 0xFF000000);
-            if (hasPartInHand != -1) drawPart(hasPartInHand, 325, 200, 0);
-            
-            // Курсор
-            drawRect(cursorX - 2, cursorY - 2, 5, 5, 0xFFFF00FF);
-            drawRect(cursorX - 1, cursorY - 1, 3, 3, 0xFFFFFFFF);
+            drawText("НАЖМИ КВАДРАТ ЧТОБЫ РАЗОБРАТЬ", 120, 150, 0xFFFFFFFF);
+            drawPart(0, 200, 100, 1);
         }
-        else if (state == 2) { 
-            drawText("ПРОШИВКА", SCREEN_WIDTH/2 - 40, 60, 0xFFFFFF00);
+        else if (state == 2) { // Мини-игра разбора
+            drawText("РАЗБОРКА ИМПЛАНТА", SCREEN_WIDTH/2 - 80, 60, 0xFFFFFF00);
             if (showFail > 0) { drawText("ОШИБКА", SCREEN_WIDTH/2 - 30, 120, 0xFFFF0000); }
             else {
-                for (int i = 0; i < 4; i++) {
-                    int cx = 160 + i * 40, cy = 100;
+                for (int i = 0; i < comboLength; i++) {
+                    int cx = 110 + i * 40, cy = 100;
                     if (i < miniGameIndex) drawRect(cx, cy, 24, 24, 0xFF555555);
                     else if (i == miniGameIndex) drawRect(cx, cy, 24, 24, 0xFF00FFFF);
                     else drawRect(cx, cy, 24, 24, 0xFF333333);
@@ -251,6 +267,43 @@ int main() {
             }
         }
         else if (state == 3) { 
+            drawText("ЗАМЕНИ СЛОМАННЫЕ ДЕТАЛИ", 120, 40, 0xFFFFFFFF);
+            for(int i=0; i<numParts; i++) {
+                int px = 20 + i * 45;
+                int py = 100;
+                if (empty[i]) { drawRect(px, py, 30, 30, 0xFF000000); }
+                else { drawPart(parts[i], px, py, broken[i]); }
+                if (i == selectedPart) drawRect(px - 2, py - 2, 34, 34, 0xFF00FFFF);
+            }
+            drawText("КВАДРАТ: СНЯТЬ/ПОСТАВИТЬ", 20, 230, 0xFFAAAAAA);
+            drawText("ТРЕУГОЛЬНИК: ПРОШИТЬ", 20, 245, 0xFFAAAAAA);
+            drawText("КРУГ (ЗАЖАТЬ): ПРОЧИТАТЬ", 240, 230, 0xFFAAAAAA);
+        }
+        else if (state == 4) { 
+            drawText("ПРОШИВКА", SCREEN_WIDTH/2 - 40, 60, 0xFFFFFF00);
+            if (showFail > 0) { drawText("ОШИБКА", SCREEN_WIDTH/2 - 30, 120, 0xFFFF0000); }
+            else {
+                for (int i = 0; i < comboLength; i++) {
+                    int cx = 160 + i * 40, cy = 100;
+                    if (i < miniGameIndex) drawRect(cx, cy, 24, 24, 0xFF555555);
+                    else if (i == miniGameIndex) drawRect(cx, cy, 24, 24, 0xFF00FFFF);
+                    else drawRect(cx, cy, 24, 24, 0xFF333333);
+                    int type = combo[i];
+                    if (type == 0) { for (int j = 0; j < 12; j++) { drawRect(cx+6+j, cy+6+j, 1, 1, 0xFFFFFFFF); drawRect(cx+17-j, cy+6+j, 1, 1, 0xFFFFFFFF); } }
+                    if (type == 1) { for (int j = 0; j < 12; j++) for (int k = 0; k < 12; k++) { int dx = j - 6, dy = k - 6; if (dx*dx + dy*dy > 20 && dx*dx + dy*dy < 35) drawRect(cx+6+j, cy+6+k, 1, 1, 0xFFFFFFFF); } }
+                    if (type == 2) { drawRect(cx+6, cy+6, 12, 2, 0xFFFFFFFF); drawRect(cx+6, cy+16, 12, 2, 0xFFFFFFFF); drawRect(cx+6, cy+6, 2, 12, 0xFFFFFFFF); drawRect(cx+16, cy+6, 2, 12, 0xFFFFFFFF); }
+                    if (type == 3) { for (int j = 0; j < 6; j++) { drawRect(cx+6+j, cy+16-j*2, 2, 2, 0xFFFFFFFF); drawRect(cx+17-j, cy+16-j*2, 2, 2, 0xFFFFFFFF); } drawRect(cx+8, cy+16, 8, 2, 0xFFFFFFFF); }
+                }
+            }
+        }
+        else if (state == 5) { 
+            drawRect(40, 60, 400, 150, 0xFF000000);
+            drawRect(40, 60, 400, 2, 0xFF00FFFF);
+            drawText("ИНФОРМАЦИЯ О ДЕТАЛИ:", 50, 70, 0xFFFFFF00);
+            drawText(partInfo[selectedPart], 50, 100, 0xFFFFFFFF);
+            drawText("НАЖМИ КРУГ ЧТОБЫ ЗАКРЫТЬ", 50, 180, 0xFFAAAAAA);
+        }
+        else if (state == 6) { 
             drawText("ИМПЛАНТ ГОТОВ!", 160, 60, 0xFF00FF00);
             drawPart(0, 210, 100, 0); drawPart(4, 240, 100, 0);
             drawText("КЛИЕНТ ДОВОЛЕН", 160, 180, 0xFFFFFFFF);
