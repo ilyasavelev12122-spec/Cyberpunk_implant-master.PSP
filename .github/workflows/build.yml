@@ -14,18 +14,14 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # Устанавливаем Python и Pillow для конвертации PNG
       - name: Install Python dependencies
         run: |
-          apk add python3 py3-pip
-          pip3 install Pillow
+          apk add python3 py3-pip py3-pillow
 
-      # Конвертируем картинку в texture.h
       - name: Convert PNG to C Array
         run: |
           python3 convert.py
 
-      # Собираем игру
       - name: Build with Makefile
         run: |
           make
