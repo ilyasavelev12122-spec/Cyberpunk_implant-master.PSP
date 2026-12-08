@@ -8,20 +8,11 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/pspdev/pspdev:latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential cmake pkg-config libarchive-tools wget
-
-      # НАДЕЖНЫЙ СПОСОБ УСТАНОВКИ PSPDEV
-      - name: Install PSPDEV Toolchain
-        uses: pspdev/actions/setup-pspdev@v1
-        with:
-          version: 'latest'
 
       - name: Build with Makefile
         run: |
