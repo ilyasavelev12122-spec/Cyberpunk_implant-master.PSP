@@ -128,10 +128,11 @@ int main() {
         prevButtons = pad.Buttons;
 
         sceGuStart(GU_DIRECT, list);
-        sceGuClearColor(0xFF0A0A14); 
+        
+        // Очищаем экран
+        sceGuClearColor(0xFF1A0A2E); 
         sceGuClear(GU_COLOR_BUFFER_BIT);
 
-        // --- ВОЗВРАЩАЕМ МАТРИЦУ ДЛЯ VULKAN ---
         sceGumMatrixMode(GU_PROJECTION);
         sceGumLoadIdentity();
         sceGumOrtho(0, SCREEN_WIDTH, SCREEN_HEIGHT, 0, -1, 1);
@@ -139,12 +140,13 @@ int main() {
         sceGumLoadIdentity();
         sceGumMatrixMode(GU_MODEL);
         sceGumLoadIdentity();
-        // ------------------------------------
 
+        // 1. Верхняя панель
         drawRect(0, 0, SCREEN_WIDTH, 50, 0xFF222233);
         drawRect(0, 48, SCREEN_WIDTH, 2, 0xFF00FFFF); 
         drawNumber(eddies, 10, 10, 24, 0xFF00FFFF);
 
+        // 2. Центральная зона
         drawRect(SCREEN_WIDTH/2 - 80, 70, 160, 120, 0xFF00FF00); 
         drawRect(SCREEN_WIDTH/2 - 75, 75, 150, 110, 0xFF111122); 
 
@@ -156,6 +158,7 @@ int main() {
             drawDigit(1, SCREEN_WIDTH/2 - 10, 125, 10, 0xFFFFFFFF); 
         }
 
+        // 3. Нижняя панель
         drawRect(20, 210, 200, 50, 0xFF00AAFF); 
         drawRect(25, 215, 190, 40, 0xFF0A1A2A); 
         drawRect(30, 225, 30, 20, 0xFFFFFFFF); 
