@@ -2,10 +2,8 @@
 #include <pspdisplay.h>
 #include <pspgu.h>
 #include <pspctrl.h>
-#include <pspgum.h>
 #include <stdio.h>
 #include <string.h>
-#include <math.h>
 
 PSP_MODULE_INFO("Night City Ripperdoc", 0, 1, 1);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
@@ -14,6 +12,7 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
 #define SCREEN_HEIGHT 272
 #define BUF_WIDTH 512
 
+// Выделяем память под списки и буферы
 static unsigned int __attribute__((aligned(16))) list[65536];
 static unsigned int __attribute__((aligned(16))) framebuffer[2][BUF_WIDTH * SCREEN_HEIGHT];
 static unsigned int __attribute__((aligned(16))) zbuffer[BUF_WIDTH * SCREEN_HEIGHT];
@@ -23,7 +22,7 @@ struct Vertex {
     float x, y, z;
 };
 
-// Рисуем цветной прямоугольник (2D). Без текстур, без прозрачности.
+// Рисуем прямоугольник напрямую (без матриц)
 void drawRect(float x, float y, float w, float h, unsigned int color) {
     Vertex *v = (Vertex*)sceGuGetMemory(6 * sizeof(Vertex));
     v[0] = (Vertex){color, x, y, 0};
@@ -32,6 +31,7 @@ void drawRect(float x, float y, float w, float h, unsigned int color) {
     v[3] = (Vertex){color, x+w, y, 0};
     v[4] = (Vertex){color, x+w, y+h, 0};
     v[5] = (Vertex){color, x, y+h, 0};
+    // Используем GU_TRANSFORM_3D, но координаты уже в пикселях экрана
     sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, v);
 }
 
@@ -60,22 +60,25 @@ void drawNumber(long long num, float x, float y, float size, unsigned int color)
 }
 
 int main() {
+    // Инициализация GU
     sceGuInit();
     sceGuStart(GU_DIRECT, list);
     
-    // Инициализация буферов
     sceGuDrawBuffer(GU_PSM_8888, framebuffer[0], BUF_WIDTH);
     sceGuDispBuffer(SCREEN_WIDTH, SCREEN_HEIGHT, framebuffer[1], BUF_WIDTH);
     sceGuDepthBuffer(zbuffer, BUF_WIDTH);
     
+    // Смещение и вьюпорт (ОЧЕНЬ важно для Vulkan)
     sceGuOffset(2048 - (SCREEN_WIDTH / 2), 2048 - (SCREEN_HEIGHT / 2));
     sceGuViewport(2048, 2048, SCREEN_WIDTH, SCREEN_HEIGHT);
     sceGuDepthRange(65535, 0);
     sceGuScissor(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+    sceGuEnable(GU_SCISSOR_TEST);
     
-    // ВАЖНО ДЛЯ VULKAN: отключаем тест глубины и блендинг для 2D
+    // ВЫКЛЮЧАЕМ всё лишнее для 2D
     sceGuDisable(GU_DEPTH_TEST);
     sceGuDisable(GU_BLEND);
+    sceGuDisable(GU_TEXTURE_2D);
     
     sceGuFinish();
     sceGuSync(0, 0);
@@ -87,7 +90,6 @@ int main() {
     SceCtrlData pad;
 
     long long eddies = 0;
-    int implantsInstalled = 0;
     int autoInstallers = 0;
     int softwareLevel = 1;
     float installProgress = 0.0f;
@@ -99,6 +101,7 @@ int main() {
         sceCtrlPeekBufferPositive(&pad, 1);
         frameCounter++;
 
+        // Установка (Крест)
         if ((pad.Buttons & PSP_CTRL_CROSS) && !(prevButtons & PSP_CTRL_CROSS)) {
             if (!installing) { installing = 1; installProgress = 0.0f; }
         }
@@ -108,7 +111,6 @@ int main() {
                 installProgress += 0.02f;
                 if (installProgress >= 1.0f) {
                     installing = 0;
-                    implantsInstalled++;
                     eddies += 10 * softwareLevel;
                 }
             } else {
@@ -116,6 +118,7 @@ int main() {
             }
         }
 
+        // Апгрейды
         if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
             if (eddies >= 50) { eddies -= 50; autoInstallers++; }
         }
@@ -134,24 +137,15 @@ int main() {
 
         // --- РЕНДЕР ---
         sceGuStart(GU_DIRECT, list);
-        sceGuClearColor(0xFF0A0A14); 
-        sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
+        sceGuClearColor(0xFF1A0A2E); // Тёмно-фиолетовый фон
+        sceGuClear(GU_COLOR_BUFFER_BIT);
 
-        // Строго 2D ортографическая проекция
-        sceGumMatrixMode(GU_PROJECTION);
-        sceGumLoadIdentity();
-        sceGumOrtho(0, SCREEN_WIDTH, SCREEN_HEIGHT, 0, -1, 1);
-        sceGumMatrixMode(GU_VIEW);
-        sceGumLoadIdentity();
-        sceGumMatrixMode(GU_MODEL);
-        sceGumLoadIdentity();
-
-        // 1. Верхняя панель
+        // Верхняя панель
         drawRect(0, 0, SCREEN_WIDTH, 50, 0xFF222233);
         drawRect(0, 48, SCREEN_WIDTH, 2, 0xFF00FFFF); 
         drawNumber(eddies, 10, 10, 24, 0xFF00FFFF);
 
-        // 2. Центральная зона
+        // Центральная зона
         drawRect(SCREEN_WIDTH/2 - 80, 70, 160, 120, 0xFF00FF00); 
         drawRect(SCREEN_WIDTH/2 - 75, 75, 150, 110, 0xFF111122); 
 
@@ -163,7 +157,7 @@ int main() {
             drawDigit(1, SCREEN_WIDTH/2 - 10, 125, 10, 0xFFFFFFFF); 
         }
 
-        // 3. Нижняя панель
+        // Нижняя панель
         drawRect(20, 210, 200, 50, 0xFF00AAFF); 
         drawRect(25, 215, 190, 40, 0xFF0A1A2A); 
         drawRect(30, 225, 30, 20, 0xFFFFFFFF); 
