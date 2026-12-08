@@ -2,7 +2,7 @@
 #include <pspdisplay.h>
 #include <pspgu.h>
 #include <pspgum.h>
-#include "texture.h" // ТУТ НАША ТЕКСТУРА
+#include "texture.h" // Подключаем нашу текстуру
 
 PSP_MODULE_INFO("Night City Ripperdoc", 0, 1, 1);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
@@ -57,11 +57,11 @@ int main() {
     sceGuDisable(GU_DEPTH_TEST);
     sceGuDisable(GU_BLEND);
     
-    // Загружаем нашу текстуру из texture.h
+    // Настройка текстуры
     sceGuTexMode(GU_PSM_8888, 0, 0, 0);
     sceGuTexImage(0, TEX_WIDTH, TEX_HEIGHT, TEX_WIDTH, wood_texture);
     sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
-    sceGuTexFilter(GU_LINEAR, GU_LINEAR); // Сглаживание для мягкости
+    sceGuTexFilter(GU_LINEAR, GU_LINEAR);
     
     sceGuFinish();
     sceGuSync(0, 0);
@@ -79,12 +79,12 @@ int main() {
         sceGumMatrixMode(GU_MODEL);
         sceGumLoadIdentity();
 
-        // 1. Стол (текстура дерева)
+        // 1. Серый стол (текстура)
         sceGuEnable(GU_TEXTURE_2D);
         drawTexturedRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0xFFFFFFFF);
 
-        // 2. Синий презент
-        sceGuDisable(GU_TEXTURE_2D); // Выключаем текстуру, чтобы был ровный цвет
+        // 2. Синий презент (без текстуры)
+        sceGuDisable(GU_TEXTURE_2D); 
         drawRect(SCREEN_WIDTH/2 - 60, SCREEN_HEIGHT/2 - 60, 120, 120, 0xFFFFFF00); // Желтая рамка
         drawRect(SCREEN_WIDTH/2 - 55, SCREEN_HEIGHT/2 - 55, 110, 110, 0xFF0000FF); // Синий презент
 
