@@ -24,59 +24,60 @@ void drawRect(int x, int y, int w, int h, unsigned int color) {
     }
 }
 
-// Шрифт
+// Шрифт 7x7 (УВЕЛИЧЕННЫЙ И ЖИРНЫЙ)
 void drawChar(char c, int x, int y, unsigned int color) {
     unsigned char pattern[7] = {0};
     switch(c) {
-        case 'А': { unsigned char p[] = {0x1E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'Б': { unsigned char p[] = {0x1F, 0x10, 0x10, 0x1E, 0x11, 0x11, 0x1E}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'В': { unsigned char p[] = {0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'Д': { unsigned char p[] = {0x06, 0x0A, 0x0A, 0x0A, 0x1F, 0x11, 0x00}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'Е': { unsigned char p[] = {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'З': { unsigned char p[] = {0x0E, 0x11, 0x01, 0x06, 0x01, 0x11, 0x0E}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'И': { unsigned char p[] = {0x11, 0x13, 0x15, 0x19, 0x11, 0x11, 0x11}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'Й': { unsigned char p[] = {0x1F, 0x11, 0x13, 0x15, 0x19, 0x11, 0x11}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'К': { unsigned char p[] = {0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'Л': { unsigned char p[] = {0x07, 0x09, 0x09, 0x09, 0x09, 0x09, 0x11}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'М': { unsigned char p[] = {0x11, 0x1B, 0x15, 0x11, 0x11, 0x11, 0x11}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'Н': { unsigned char p[] = {0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'О': { unsigned char p[] = {0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'П': { unsigned char p[] = {0x1F, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'Р': { unsigned char p[] = {0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'С': { unsigned char p[] = {0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'Т': { unsigned char p[] = {0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'У': { unsigned char p[] = {0x11, 0x11, 0x11, 0x0F, 0x01, 0x01, 0x0E}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'Ш': { unsigned char p[] = {0x15, 0x15, 0x15, 0x15, 0x15, 0x15, 0x1F}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
-        case 'Ь': { unsigned char p[] = {0x10, 0x10, 0x10, 0x1E, 0x11, 0x11, 0x1E}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'А': { unsigned char p[] = {0x1C, 0x22, 0x22, 0x3E, 0x22, 0x22, 0x22}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'Б': { unsigned char p[] = {0x3E, 0x20, 0x20, 0x3C, 0x22, 0x22, 0x3C}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'В': { unsigned char p[] = {0x3C, 0x22, 0x22, 0x3C, 0x22, 0x22, 0x3C}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'Д': { unsigned char p[] = {0x08, 0x14, 0x14, 0x14, 0x14, 0x3E, 0x22}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'Е': { unsigned char p[] = {0x3E, 0x20, 0x20, 0x3C, 0x20, 0x20, 0x3E}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'З': { unsigned char p[] = {0x1C, 0x22, 0x02, 0x0C, 0x02, 0x22, 0x1C}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'И': { unsigned char p[] = {0x22, 0x22, 0x26, 0x2A, 0x32, 0x22, 0x22}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'Й': { unsigned char p[] = {0x08, 0x22, 0x26, 0x2A, 0x32, 0x22, 0x22}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'К': { unsigned char p[] = {0x22, 0x24, 0x28, 0x30, 0x28, 0x24, 0x22}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'Л': { unsigned char p[] = {0x0E, 0x12, 0x12, 0x12, 0x12, 0x12, 0x22}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'М': { unsigned char p[] = {0x22, 0x36, 0x2A, 0x22, 0x22, 0x22, 0x22}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'Н': { unsigned char p[] = {0x22, 0x22, 0x22, 0x3E, 0x22, 0x22, 0x22}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'О': { unsigned char p[] = {0x1C, 0x22, 0x22, 0x22, 0x22, 0x22, 0x1C}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'П': { unsigned char p[] = {0x3E, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'Р': { unsigned char p[] = {0x3C, 0x22, 0x22, 0x3C, 0x20, 0x20, 0x20}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'С': { unsigned char p[] = {0x1C, 0x22, 0x20, 0x20, 0x20, 0x22, 0x1C}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'Т': { unsigned char p[] = {0x3E, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'У': { unsigned char p[] = {0x22, 0x22, 0x22, 0x1E, 0x02, 0x02, 0x1C}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'Ш': { unsigned char p[] = {0x2A, 0x2A, 0x2A, 0x2A, 0x2A, 0x2A, 0x3E}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
+        case 'Ь': { unsigned char p[] = {0x20, 0x20, 0x20, 0x3C, 0x22, 0x22, 0x3C}; for(int i=0;i<7;i++) pattern[i]=p[i]; break; }
         case ' ': break;
         default: break;
     }
     for (int row = 0; row < 7; row++) {
-        for (int col = 0; col < 5; col++) {
-            if (pattern[row] & (1 << (4 - col))) drawRect(x + col * 2, y + row * 2, 2, 2, color);
+        for (int col = 0; col < 7; col++) {
+            if (pattern[row] & (1 << (6 - col))) drawRect(x + col * 3, y + row * 3, 3, 3, color); // Масштаб х3
         }
     }
 }
 
-// Текст с ЖИРНОЙ обводкой (теперь его 100% видно)
 void drawTextOutlined(const char* text, int x, int y, unsigned int color) {
     int cx = x;
     while (*text) {
         if (*text != ' ') {
-            // Толстая черная обводка
-            drawChar(*text, cx + 2, y + 2, 0xFF000000);
-            drawChar(*text, cx + 2, y, 0xFF000000);
-            drawChar(*text, cx, y + 2, 0xFF000000);
-            // Сам текст
+            drawChar(*text, cx + 3, y + 3, 0xFF000000);
+            drawChar(*text, cx + 3, y, 0xFF000000);
+            drawChar(*text, cx, y + 3, 0xFF000000);
             drawChar(*text, cx, y, color);
         }
-        cx += 12; text++;
+        cx += 24; text++;
     }
 }
 
-void drawPart(int type, int x, int y, int isBroken) {
+// --- МОДЕЛЬКИ ---
+void drawPart(int type, int x, int y, int state) {
     unsigned int baseC = 0xFF004400; unsigned int chipC = 0xFF00FF00; unsigned int goldC = 0xFFFFFF00;
-    if (isBroken) { baseC = 0xFF220000; chipC = 0xFFFF0000; goldC = 0xFF000000; }
+    if (state == 1) { baseC = 0xFF220000; chipC = 0xFFFF0000; goldC = 0xFF000000; }
+    if (state == 2) { drawRect(x, y, 26, 26, 0xFF000000); return; } 
+    if (state == 3) { baseC = 0xFF444400; chipC = 0xFFFFFF00; goldC = 0xFF000000; } 
+    
     drawRect(x + 2, y + 2, 26, 26, 0xFF000000);
     drawRect(x, y, 26, 26, baseC);
     if (type == 0) { drawRect(x + 6, y + 6, 14, 14, chipC); drawRect(x + 8, y + 8, 10, 10, goldC); }
@@ -88,13 +89,14 @@ void drawPart(int type, int x, int y, int isBroken) {
     else if (type == 6) { drawRect(x + 8, y + 8, 10, 10, chipC); drawRect(x + 12, y + 12, 2, 2, 0xFFFFFFFF); }
     else if (type == 7) { drawRect(x + 2, y + 4, 22, 16, chipC); drawRect(x + 4, y + 6, 6, 12, goldC); }
     else if (type == 8) { drawRect(x + 6, y + 6, 14, 14, chipC); drawRect(x + 8, y + 8, 10, 10, 0xFF00AAAA); }
-    if (isBroken) { for(int i=0; i<6; i++) drawRect(x + 4 + i*3, y + 4 + i*3, 2, 2, 0xFFFFFFFF); drawRect(x + 16, y + 16, 6, 6, 0xFF000000); }
+    if (state == 1) { for(int i=0; i<6; i++) drawRect(x + 4 + i*3, y + 4 + i*3, 2, 2, 0xFFFFFFFF); drawRect(x + 16, y + 16, 6, 6, 0xFF000000); }
 }
 
-void drawAntenna(int x, int y, int isBroken) {
-    unsigned int c = isBroken ? 0xFFFF0000 : 0xFF00FFFF;
+void drawAntenna(int x, int y, int state) {
+    unsigned int c = (state == 1) ? 0xFFFF0000 : ((state == 3) ? 0xFFFFFF00 : 0xFF00FFFF);
+    if (state == 2) { drawRect(x + 10, y - 12, 6, 2, 0xFF000000); return; }
     drawRect(x + 11, y - 10, 4, 10, c);
-    drawRect(x + 10, y - 12, 6, 2, isBroken ? 0xFF000000 : 0xFFFFFFFF);
+    drawRect(x + 10, y - 12, 6, 2, (state == 1) ? 0xFF000000 : 0xFFFFFFFF);
 }
 
 void generateCombo(int *combo, int length) { for(int i=0; i<length; i++) combo[i] = rand() % 4; }
@@ -110,24 +112,21 @@ int main() {
     int cursorX = SCREEN_WIDTH / 2;
     int cursorY = SCREEN_HEIGHT / 2;
     
-    int numParts = 9;
     int parts[9] = {0,1,2,3,4,5,6,7,8};
-    int broken[9] = {0};
-    int empty[9] = {0};
+    int partState[9] = {0}; 
     int selectedPart = 0;
+    int antennaState = 0; 
     int partsToFix = 0;
     int fixedCount = 0;
     int holdingImplant = 0;
     
-    int antennaBroken = 0;
-    int antennaEmpty = 0;
-
     int combo[6] = {0}; 
     int comboLength = 4;
     int miniGameIndex = 0;
     int showFail = 0;
     int prevButtons = 0;
     int diagTimer = 0;
+    int tutorialStep = 0; // Для обучалки
 
     while (1) {
         sceCtrlPeekBufferPositive(&pad, 1);
@@ -156,10 +155,10 @@ int main() {
                 state = 3; diagTimer = 0; 
                 fixedCount = 0;
                 partsToFix = 2 + rand() % 4; 
-                for(int i=0; i<9; i++) { broken[i] = 0; empty[i] = 0; }
-                for(int i=0; i<partsToFix; i++) { broken[rand() % 9] = 1; }
-                antennaBroken = (rand() % 2);
-                if (antennaBroken) partsToFix++;
+                for(int i=0; i<9; i++) { partState[i] = 0; }
+                for(int i=0; i<partsToFix; i++) { partState[rand() % 9] = 1; }
+                antennaState = (rand() % 2);
+                if (antennaState == 1) partsToFix++;
             }
         }
         else if (state == 3) { 
@@ -170,24 +169,27 @@ int main() {
 
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
                 if (selectedPart == -1) { 
-                    if (antennaBroken) { antennaBroken = 0; antennaEmpty = 1; }
-                    else if (antennaEmpty) { antennaEmpty = 0; antennaBroken = 0; fixedCount++; }
+                    if (antennaState == 1) { antennaState = 2; } 
+                    else if (antennaState == 2) { antennaState = 3; } 
                 } else {
-                    if (broken[selectedPart]) { broken[selectedPart] = 0; empty[selectedPart] = 1; } 
-                    else if (empty[selectedPart]) { empty[selectedPart] = 0; broken[selectedPart] = 0; fixedCount++; } 
+                    if (partState[selectedPart] == 1) { partState[selectedPart] = 2; } 
+                    else if (partState[selectedPart] == 2) { partState[selectedPart] = 3; } 
                 }
             }
             
             if ((pad.Buttons & PSP_CTRL_TRIANGLE) && !(prevButtons & PSP_CTRL_TRIANGLE)) {
                 if (selectedPart == -1) {
-                    if (!antennaBroken && !antennaEmpty) { state = 4; comboLength = 4; generateCombo(combo, comboLength); miniGameIndex = 0; }
+                    if (antennaState == 3) { state = 4; comboLength = 4; generateCombo(combo, comboLength); miniGameIndex = 0; }
                 } else {
-                    if (!broken[selectedPart] && !empty[selectedPart]) { state = 4; comboLength = 4; generateCombo(combo, comboLength); miniGameIndex = 0; }
+                    if (partState[selectedPart] == 3) { state = 4; comboLength = 4; generateCombo(combo, comboLength); miniGameIndex = 0; }
                 }
             }
 
-            // ПЕРЕХОД К СБОРКЕ (Круг)
-            if (fixedCount >= partsToFix) {
+            int allFixed = 1;
+            for(int i=0; i<9; i++) if (partState[i] != 0 && partState[i] != 2) allFixed = 0;
+            if (antennaState == 1 || antennaState == 3) allFixed = 0;
+
+            if (allFixed) {
                 if ((pad.Buttons & PSP_CTRL_CIRCLE) && !(prevButtons & PSP_CTRL_CIRCLE)) {
                     state = 5; comboLength = 6; generateCombo(combo, comboLength); miniGameIndex = 0;
                 }
@@ -207,14 +209,18 @@ int main() {
                     if (pressed == combo[miniGameIndex]) {
                         miniGameIndex++;
                         if (miniGameIndex >= comboLength) { 
-                            if (comboLength == 6) state = 2; 
-                            else state = 3; 
+                            if (comboLength == 6) { state = 2; } 
+                            else { 
+                                if (selectedPart == -1) { antennaState = 0; } 
+                                else { partState[selectedPart] = 0; }
+                                state = 3; 
+                            }
                         } 
                     } else { showFail = 60; }
                 }
             }
         }
-        else if (state == 5) { // Финальная сборка
+        else if (state == 5) { 
             if (showFail > 0) {
                 showFail--;
                 if (showFail == 0) { generateCombo(combo, comboLength); miniGameIndex = 0; }
@@ -251,21 +257,24 @@ int main() {
         
         if (state == 0) { 
             drawRect(50, 100, 100, 80, 0xFF111111); 
-            if (!holdingImplant) { drawPart(0, 80, 120, 1); drawTextOutlined("КЛИЕНТ ЖДЕТ", 70, 70, 0xFFFFFFFF); }
+            if (!holdingImplant) { 
+                drawPart(0, 80, 120, 1); 
+                drawTextOutlined("ВОЗЬМИ ЧИП", 170, 110, 0xFFFFFFFF); 
+            }
             else { drawPart(0, cursorX, cursorY, 1); }
-            drawTextOutlined("НАВЕДИСЬ НА ЧИП И НАЖМИ КВАДРАТ", 80, 240, 0xFFAAAAAA);
+            drawTextOutlined("НАВЕДИСЬ И ЖМИ КВАДРАТ", 60, 240, 0xFFFF0000);
         }
         else if (state == 1) { 
-            drawTextOutlined("НАЖМИ КВАДРАТ ЧТОБЫ РАЗОБРАТЬ", 100, 50, 0xFFFFFFFF);
+            drawTextOutlined("ЖМИ КВАДРАТ ЧТОБЫ ВСКРЫТЬ", 40, 40, 0xFFFFFFFF);
             drawRect(225, 130, 30, 30, 0xFF222222); 
         }
         else if (state == 2) { 
-            drawTextOutlined("ДИАГНОСТИКА...", SCREEN_WIDTH/2 - 60, 100, 0xFFFFFF00);
+            drawTextOutlined("ИДЕТ ПРОВЕРКА...", SCREEN_WIDTH/2 - 80, 100, 0xFFFFFF00);
             drawRect(SCREEN_WIDTH/2 - 100, 130, 200, 10, 0xFF333333);
             drawRect(SCREEN_WIDTH/2 - 100, 130, diagTimer * 2, 10, 0xFF00FFFF);
         }
         else if (state == 3) { 
-            drawTextOutlined("ЗАМЕНИ СЛОМАННЫЕ ДЕТАЛИ", 120, 40, 0xFFFFFFFF);
+            drawTextOutlined("ПОЧИНИ ДЕТАЛИ", 140, 40, 0xFFFFFFFF);
             int cx = 180, cy = 90;
             drawRect(cx - 10, cy - 10, 130, 130, 0xFF111111);
             for(int y=0; y<3; y++) {
@@ -273,12 +282,10 @@ int main() {
                     int idx = y*3 + x;
                     int px = cx + x*40;
                     int py = cy + y*40;
-                    if (empty[idx]) { drawRect(px, py, 26, 26, 0xFF000000); }
-                    else { drawPart(parts[idx], px, py, broken[idx]); }
+                    drawPart(parts[idx], px, py, partState[idx]);
                 }
             }
-            if (antennaEmpty) { drawRect(cx + 60, cy - 20, 4, 10, 0xFF000000); }
-            else { drawAntenna(cx + 45, cy - 10, antennaBroken); }
+            drawAntenna(cx + 45, cy - 10, antennaState);
 
             if (selectedPart == -1) drawRect(cx + 40, cy - 25, 30, 30, 0x5500FFFF);
             else {
@@ -294,21 +301,21 @@ int main() {
                 drawRect(selX + 26, selY + 18, 2, 10, 0xFF00FFFF);
             }
 
-            drawTextOutlined("ПОЧИНЕНО:", 20, 50, 0xFFAAAAAA);
-            drawRect(100, 50, fixedCount * 20, 10, 0xFF00FF00);
-            
-            // Подсказки внизу
-            drawTextOutlined("ВЛЕВО/ВПРАВО: ВЫБОР", 10, 250, 0xFFFFFF00);
-            drawTextOutlined("КВАДРАТ: СНЯТЬ/ПОСТАВИТЬ", 160, 250, 0xFFFFFF00);
-            drawTextOutlined("ТРЕУГОЛЬНИК: ПРОШИТЬ", 340, 250, 0xFFFFFF00);
+            // Подсказки
+            drawTextOutlined("КВАДРАТ - СНЯТЬ", 10, 230, 0xFFFFFF00);
+            drawTextOutlined("ТРЕУГОЛЬНИК - ПРОШИТЬ", 10, 250, 0xFFFFFF00);
 
-            if (fixedCount >= partsToFix) {
-                drawTextOutlined("НАЖМИ КРУГ ДЛЯ СБОРКИ", 160, 210, 0xFF00FF00);
+            int allFixed = 1;
+            for(int i=0; i<9; i++) if (partState[i] != 0 && partState[i] != 2) allFixed = 0;
+            if (antennaState == 1 || antennaState == 3) allFixed = 0;
+            
+            if (allFixed) {
+                drawTextOutlined("ЖМИ КРУГ ДЛЯ СБОРКИ", 120, 200, 0xFF00FF00);
             }
         }
         else if (state == 4) { 
-            drawTextOutlined("ПРОШИВКА ДЕТАЛИ", SCREEN_WIDTH/2 - 60, 60, 0xFFFFFF00);
-            if (showFail > 0) { drawTextOutlined("ОШИБКА", SCREEN_WIDTH/2 - 30, 120, 0xFFFF0000); }
+            drawTextOutlined("ПРОШИВКА ДЕТАЛИ", SCREEN_WIDTH/2 - 100, 60, 0xFFFFFF00);
+            if (showFail > 0) { drawTextOutlined("ОШИБКА", SCREEN_WIDTH/2 - 50, 120, 0xFFFF0000); }
             else {
                 for (int i = 0; i < comboLength; i++) {
                     int cx = 110 + i * 40, cy = 100;
@@ -322,11 +329,11 @@ int main() {
                     if (type == 3) { for (int j = 0; j < 6; j++) { drawRect(cx+6+j, cy+16-j*2, 2, 2, 0xFFFFFFFF); drawRect(cx+17-j, cy+16-j*2, 2, 2, 0xFFFFFFFF); } drawRect(cx+8, cy+16, 8, 2, 0xFFFFFFFF); }
                 }
             }
-            drawTextOutlined("ПОВТОРИ КОМБИНАЦИЮ КНОПОК", 100, 240, 0xFFAAAAAA);
+            drawTextOutlined("ПОВТОРИ КОМБИНАЦИЮ", 80, 240, 0xFFAAAAAA);
         }
         else if (state == 5) { 
-            drawTextOutlined("СБОРКА ИМПЛАНТА", SCREEN_WIDTH/2 - 60, 60, 0xFFFFFF00);
-            if (showFail > 0) { drawTextOutlined("ОШИБКА", SCREEN_WIDTH/2 - 30, 120, 0xFFFF0000); }
+            drawTextOutlined("ФИНАЛЬНАЯ СБОРКА", SCREEN_WIDTH/2 - 100, 60, 0xFFFFFF00);
+            if (showFail > 0) { drawTextOutlined("ОШИБКА", SCREEN_WIDTH/2 - 50, 120, 0xFFFF0000); }
             else {
                 for (int i = 0; i < comboLength; i++) {
                     int cx = 110 + i * 40, cy = 100;
@@ -340,13 +347,13 @@ int main() {
                     if (type == 3) { for (int j = 0; j < 6; j++) { drawRect(cx+6+j, cy+16-j*2, 2, 2, 0xFFFFFFFF); drawRect(cx+17-j, cy+16-j*2, 2, 2, 0xFFFFFFFF); } drawRect(cx+8, cy+16, 8, 2, 0xFFFFFFFF); }
                 }
             }
-            drawTextOutlined("СОБЕРИ ВСЕ КОМПОНЕНТЫ (6 КНОПОК)", 100, 240, 0xFFAAAAAA);
+            drawTextOutlined("СОБЕРИ ВСЕ КНОПКИ", 80, 240, 0xFFAAAAAA);
         }
         else if (state == 6) { 
-            drawTextOutlined("ИМПЛАНТ ГОТОВ!", 160, 60, 0xFF00FF00);
+            drawTextOutlined("ИМПЛАНТ ГОТОВ!", 120, 60, 0xFF00FF00);
             drawRect(210, 100, 30, 30, 0xFF222222); drawAntenna(210, 100, 0);
-            drawTextOutlined("КЛИЕНТ ДОВОЛЕН", 160, 180, 0xFFFFFFFF);
-            drawTextOutlined("НАЖМИ КВАДРАТ ДЛЯ НОВОГО ЗАКАЗА", 100, 240, 0xFFAAAAAA);
+            drawTextOutlined("КЛИЕНТ ДОВОЛЕН", 140, 180, 0xFFFFFFFF);
+            drawTextOutlined("НАЖМИ КВАДРАТ", 140, 240, 0xFFAAAAAA);
         }
 
         drawRect(cursorX - 2, cursorY - 2, 5, 5, 0xFFFF00FF);
