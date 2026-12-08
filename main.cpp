@@ -58,10 +58,13 @@ void drawChar(char c, int x, int y, unsigned int color) {
     }
 }
 
-void drawText(const char* text, int x, int y, unsigned int color) {
+void drawTextOutlined(const char* text, int x, int y, unsigned int color) {
     int cx = x;
     while (*text) {
-        if (*text != ' ') drawChar(*text, cx, y, color);
+        if (*text != ' ') {
+            drawChar(*text, cx + 2, y + 2, 0xFF000000);
+            drawChar(*text, cx, y, color);
+        }
         cx += 12; text++;
     }
 }
@@ -70,27 +73,27 @@ void drawText(const char* text, int x, int y, unsigned int color) {
 void drawPart(int type, int x, int y, int isBroken) {
     unsigned int baseC = 0xFF004400; unsigned int chipC = 0xFF00FF00; unsigned int goldC = 0xFFFFFF00;
     if (isBroken) { baseC = 0xFF220000; chipC = 0xFFFF0000; goldC = 0xFF000000; }
-    drawRect(x + 2, y + 2, 26, 26, baseC);
-    if (type == 0) { drawRect(x + 8, y + 8, 14, 14, chipC); drawRect(x + 10, y + 10, 10, 10, goldC); }
-    else if (type == 1) { drawRect(x + 6, y + 10, 18, 10, chipC); drawRect(x + 8, y + 12, 4, 6, goldC); drawRect(x + 18, y + 12, 4, 6, goldC); }
-    else if (type == 2) { drawRect(x + 12, y + 4, 6, 16, chipC); drawRect(x + 13, y - 2, 4, 8, goldC); }
-    else if (type == 3) { drawRect(x + 4, y + 4, 22, 22, chipC); for(int i=0; i<3; i++) drawRect(x + 6, y + 6 + i*6, 18, 2, goldC); }
-    else if (type == 4) { drawRect(x + 4, y + 12, 8, 6, goldC); drawRect(x + 18, y + 12, 8, 6, goldC); drawRect(x + 8, y + 6, 14, 4, chipC); }
-    else if (type == 5) { for(int i=0; i<4; i++) drawRect(x + 8, y + 6 + i*5, 14, 3, chipC); }
-    else if (type == 6) { drawRect(x + 10, y + 10, 10, 10, chipC); drawRect(x + 14, y + 14, 2, 2, 0xFFFFFFFF); }
-    else if (type == 7) { drawRect(x + 4, y + 6, 22, 16, chipC); drawRect(x + 6, y + 8, 6, 12, goldC); }
-    else if (type == 8) { drawRect(x + 8, y + 8, 14, 14, chipC); drawRect(x + 10, y + 10, 10, 10, 0xFF00AAAA); }
-    if (isBroken) { for(int i=0; i<6; i++) drawRect(x + 6 + i*3, y + 6 + i*3, 2, 2, 0xFFFFFFFF); drawRect(x + 18, y + 18, 6, 6, 0xFF000000); }
+    
+    drawRect(x + 2, y + 2, 26, 26, 0xFF000000); // Тень
+    drawRect(x, y, 26, 26, baseC);
+    
+    if (type == 0) { drawRect(x + 6, y + 6, 14, 14, chipC); drawRect(x + 8, y + 8, 10, 10, goldC); }
+    else if (type == 1) { drawRect(x + 4, y + 8, 18, 10, chipC); drawRect(x + 6, y + 10, 4, 6, goldC); drawRect(x + 16, y + 10, 4, 6, goldC); }
+    else if (type == 2) { drawRect(x + 10, y + 2, 6, 16, chipC); drawRect(x + 11, y - 4, 4, 8, goldC); }
+    else if (type == 3) { drawRect(x + 2, y + 2, 22, 22, chipC); for(int i=0; i<3; i++) drawRect(x + 4, y + 4 + i*6, 18, 2, goldC); }
+    else if (type == 4) { drawRect(x + 2, y + 10, 8, 6, goldC); drawRect(x + 16, y + 10, 8, 6, goldC); drawRect(x + 6, y + 4, 14, 4, chipC); }
+    else if (type == 5) { for(int i=0; i<4; i++) drawRect(x + 6, y + 4 + i*5, 14, 3, chipC); }
+    else if (type == 6) { drawRect(x + 8, y + 8, 10, 10, chipC); drawRect(x + 12, y + 12, 2, 2, 0xFFFFFFFF); }
+    else if (type == 7) { drawRect(x + 2, y + 4, 22, 16, chipC); drawRect(x + 4, y + 6, 6, 12, goldC); }
+    else if (type == 8) { drawRect(x + 6, y + 6, 14, 14, chipC); drawRect(x + 8, y + 8, 10, 10, 0xFF00AAAA); }
+    
+    if (isBroken) { for(int i=0; i<6; i++) drawRect(x + 4 + i*3, y + 4 + i*3, 2, 2, 0xFFFFFFFF); drawRect(x + 16, y + 16, 6, 6, 0xFF000000); }
 }
 
-void drawCover(int x, int y, int isOpen) {
-    if (isOpen) drawRect(x, y, 30, 4, 0xFF555555);
-    else { drawRect(x, y, 30, 30, 0xFF222222); drawRect(x + 5, y + 5, 20, 20, 0xFF333333); }
-}
-
-void drawAntenna(int x, int y) {
-    drawRect(x + 13, y - 10, 4, 10, 0xFF00FFFF);
-    drawRect(x + 12, y - 12, 6, 2, 0xFFFFFFFF);
+void drawAntenna(int x, int y, int isBroken) {
+    unsigned int c = isBroken ? 0xFFFF0000 : 0xFF00FFFF;
+    drawRect(x + 11, y - 10, 4, 10, c);
+    drawRect(x + 10, y - 12, 6, 2, isBroken ? 0xFF000000 : 0xFFFFFFFF);
 }
 
 void generateCombo(int *combo, int length) { for(int i=0; i<length; i++) combo[i] = rand() % 4; }
@@ -112,15 +115,19 @@ int main() {
     int empty[9] = {0};
     int selectedPart = 0;
     int partsToFix = 0;
-    int fixedCount = 0; // СБРОС ЭТОГО ПАРАМЕТРА ИСПРАВЛЯЕТ БАГ
+    int fixedCount = 0;
     int holdingImplant = 0;
     
+    int antennaBroken = 0;
+    int antennaEmpty = 0;
+
     int combo[6] = {0}; 
     int comboLength = 4;
     int miniGameIndex = 0;
     int showFail = 0;
     int prevButtons = 0;
     int diagTimer = 0;
+    int fixingIndex = -1; // Какую деталь прошиваем
 
     while (1) {
         sceCtrlPeekBufferPositive(&pad, 1);
@@ -148,26 +155,45 @@ int main() {
         } 
         else if (state == 2) { 
             diagTimer += 2;
-            if (diagTimer >= 100) { state = 3; diagTimer = 0; }
+            if (diagTimer >= 100) { 
+                state = 3; diagTimer = 0; 
+                // Генерируем поломки
+                fixedCount = 0;
+                partsToFix = 2 + rand() % 4; // 2-5 деталей
+                for(int i=0; i<9; i++) { broken[i] = 0; empty[i] = 0; }
+                for(int i=0; i<partsToFix; i++) { broken[rand() % 9] = 1; }
+                antennaBroken = (rand() % 2); // 50% шанс сломанной антенны
+                if (antennaBroken) partsToFix++;
+            }
         }
         else if (state == 3) { 
+            // Выбор детали стиком/крестовиной
             if ((pad.Buttons & PSP_CTRL_LEFT) && !(prevButtons & PSP_CTRL_LEFT)) selectedPart--;
             if ((pad.Buttons & PSP_CTRL_RIGHT) && !(prevButtons & PSP_CTRL_RIGHT)) selectedPart++;
-            if (selectedPart < 0) selectedPart = 0;
-            if (selectedPart >= numParts) selectedPart = numParts - 1;
+            if (selectedPart < -1) selectedPart = -1; // -1 это антенна
+            if (selectedPart >= 9) selectedPart = 8;
 
+            // Взаимодействие
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
-                if (broken[selectedPart]) { broken[selectedPart] = 0; empty[selectedPart] = 1; } 
-                else if (empty[selectedPart]) { empty[selectedPart] = 0; broken[selectedPart] = 0; fixedCount++; } 
+                if (selectedPart == -1) { // Антенна
+                    if (antennaBroken) { antennaBroken = 0; antennaEmpty = 1; }
+                    else if (antennaEmpty) { antennaEmpty = 0; antennaBroken = 0; fixedCount++; }
+                } else {
+                    if (broken[selectedPart]) { broken[selectedPart] = 0; empty[selectedPart] = 1; } 
+                    else if (empty[selectedPart]) { empty[selectedPart] = 0; broken[selectedPart] = 0; fixedCount++; } 
+                }
             }
             
             if ((pad.Buttons & PSP_CTRL_TRIANGLE) && !(prevButtons & PSP_CTRL_TRIANGLE)) {
-                if (!broken[selectedPart] && !empty[selectedPart]) {
-                    state = 4; comboLength = 4; generateCombo(combo, comboLength); miniGameIndex = 0;
+                if (selectedPart == -1) {
+                    if (!antennaBroken && !antennaEmpty) { state = 4; comboLength = 4; generateCombo(combo, comboLength); miniGameIndex = 0; fixingIndex = -1; }
+                } else {
+                    if (!broken[selectedPart] && !empty[selectedPart]) {
+                        state = 4; comboLength = 4; generateCombo(combo, comboLength); miniGameIndex = 0; fixingIndex = selectedPart;
+                    }
                 }
             }
 
-            // Если починили ВСЕ, переходим к финалу
             if (fixedCount >= partsToFix) { state = 6; }
         } 
         else if (state == 4) { 
@@ -184,13 +210,8 @@ int main() {
                     if (pressed == combo[miniGameIndex]) {
                         miniGameIndex++;
                         if (miniGameIndex >= comboLength) { 
-                            if (state == 4 && comboLength == 6) { 
-                                state = 2; 
-                                // Инициализация ремонта (рандом поломок и сброс счетчика)
-                                fixedCount = 0;
-                                partsToFix = 3 + rand() % 3;
-                                for(int i=0; i<9; i++) { broken[i] = 0; empty[i] = 0; }
-                                for(int i=0; i<partsToFix; i++) { broken[rand() % 9] = 1; }
+                            if (comboLength == 6) { 
+                                state = 2; // Начинаем диагностику
                             } else {
                                 state = 3; 
                             }
@@ -208,63 +229,75 @@ int main() {
         prevButtons = pad.Buttons;
 
         // --- РЕНДЕР ---
-        drawRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0xFF111111);
-        
-        // Текстура стола (царапины)
-        for(int i=0; i<10; i++) {
-            drawRect(20 + i*50, 100 + i*10, 20, 1, 0xFF222222);
-            drawRect(200 + i*20, 150 + i*5, 30, 1, 0xFF222222);
-        }
+        drawRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0xFF1A1A1A);
+        drawRect(0, 80, SCREEN_WIDTH, 150, 0xFF2A2A2A);
+        for(int i=0; i<SCREEN_WIDTH; i+=40) drawRect(i, 80, 2, 150, 0xFF222222);
+        for(int i=10; i<SCREEN_WIDTH; i+=40) { drawRect(i, 85, 4, 4, 0xFF555555); drawRect(i, 220, 4, 4, 0xFF555555); }
 
         drawRect(0, 0, SCREEN_WIDTH, 30, 0xFF0A0A0A);
         drawRect(0, 30, SCREEN_WIDTH, 2, 0xFF00FFFF);
-        drawText("РИПЕРДОК", 10, 8, 0xFF00FFFF);
+        drawTextOutlined("РИПЕРДОК", 10, 8, 0xFF00FFFF);
         
         if (state == 0) { 
-            drawRect(50, 100, 100, 80, 0xFF333333); 
-            if (!holdingImplant) {
-                drawPart(0, 80, 120, 1);
-                drawText("КЛИЕНТ ЖДЕТ", 70, 80, 0xFFFFFFFF);
-            } else {
-                drawPart(0, cursorX, cursorY, 1); 
-            }
+            drawRect(50, 100, 100, 80, 0xFF111111); 
+            if (!holdingImplant) { drawPart(0, 80, 120, 1); drawTextOutlined("КЛИЕНТ ЖДЕТ", 70, 70, 0xFFFFFFFF); }
+            else { drawPart(0, cursorX, cursorY, 1); }
+            drawTextOutlined("НАВЕДИСЬ НА ЧИП И НАЖМИ КВАДРАТ", 100, 240, 0xFFAAAAAA);
         }
         else if (state == 1) { 
-            drawText("НАЖМИ КВАДРАТ ЧТОБЫ РАЗОБРАТЬ", 120, 80, 0xFFFFFFFF);
-            drawCover(225, 130, 0);
-            drawAntenna(225, 130);
+            drawTextOutlined("НАЖМИ КВАДРАТ ЧТОБЫ РАЗОБРАТЬ", 100, 50, 0xFFFFFFFF);
+            drawRect(225, 130, 30, 30, 0xFF222222); // Корпус
         }
         else if (state == 2) { 
-            drawText("ДИАГНОСТИКА...", SCREEN_WIDTH/2 - 60, 100, 0xFFFFFF00);
+            drawTextOutlined("ДИАГНОСТИКА...", SCREEN_WIDTH/2 - 60, 100, 0xFFFFFF00);
             drawRect(SCREEN_WIDTH/2 - 100, 130, 200, 10, 0xFF333333);
             drawRect(SCREEN_WIDTH/2 - 100, 130, diagTimer * 2, 10, 0xFF00FFFF);
-            if (diagTimer > 50) drawText("НАЙДЕНЫ ПОЛОМКИ", SCREEN_WIDTH/2 - 60, 160, 0xFFFF0000);
         }
         else if (state == 3) { 
-            drawText("ЗАМЕНИ СЛОМАННЫЕ ДЕТАЛИ", 120, 40, 0xFFFFFFFF);
-            for(int i=0; i<numParts; i++) {
-                int px = 20 + i * 45;
-                int py = 100;
-                if (empty[i]) { drawRect(px, py, 30, 30, 0xFF000000); }
-                else { drawPart(parts[i], px, py, broken[i]); }
-                if (i == selectedPart) {
-                    drawRect(px - 2, py - 2, 10, 2, 0xFF00FFFF);
-                    drawRect(px - 2, py - 2, 2, 10, 0xFF00FFFF);
-                    drawRect(px + 22, py - 2, 10, 2, 0xFF00FFFF);
-                    drawRect(px + 30, py - 2, 2, 10, 0xFF00FFFF);
-                    drawRect(px - 2, py + 30, 10, 2, 0xFF00FFFF);
-                    drawRect(px - 2, py + 22, 2, 10, 0xFF00FFFF);
-                    drawRect(px + 22, py + 30, 10, 2, 0xFF00FFFF);
-                    drawRect(px + 30, py + 22, 2, 10, 0xFF00FFFF);
+            drawTextOutlined("ЗАМЕНИ СЛОМАННЫЕ ДЕТАЛИ", 120, 40, 0xFFFFFFFF);
+            
+            // Сетка 3x3 внутри чипа
+            int cx = 180, cy = 90;
+            drawRect(cx - 10, cy - 10, 130, 130, 0xFF111111); // Плата
+            for(int y=0; y<3; y++) {
+                for(int x=0; x<3; x++) {
+                    int idx = y*3 + x;
+                    int px = cx + x*40;
+                    int py = cy + y*40;
+                    if (empty[idx]) { drawRect(px, py, 26, 26, 0xFF000000); }
+                    else { drawPart(parts[idx], px, py, broken[idx]); }
                 }
             }
-            // Выводим счетчик починенных
-            drawText("ПОЧИНЕНО:", 20, 50, 0xFFAAAAAA);
+            // Антенна сверху
+            if (antennaEmpty) { drawRect(cx + 60, cy - 20, 4, 10, 0xFF000000); }
+            else { drawAntenna(cx + 45, cy - 10, antennaBroken); }
+
+            // Выделение
+            if (selectedPart == -1) { // Выбрана антенна
+                drawRect(cx + 40, cy - 25, 30, 30, 0x5500FFFF); // Полупрозрачный квадрат
+            } else {
+                int selX = cx + (selectedPart % 3)*40;
+                int selY = cy + (selectedPart / 3)*40;
+                drawRect(selX - 2, selY - 2, 10, 2, 0xFF00FFFF);
+                drawRect(selX - 2, selY - 2, 2, 10, 0xFF00FFFF);
+                drawRect(selX + 18, selY - 2, 10, 2, 0xFF00FFFF);
+                drawRect(selX + 26, selY - 2, 2, 10, 0xFF00FFFF);
+                drawRect(selX - 2, selY + 26, 10, 2, 0xFF00FFFF);
+                drawRect(selX - 2, selY + 18, 2, 10, 0xFF00FFFF);
+                drawRect(selX + 18, selY + 26, 10, 2, 0xFF00FFFF);
+                drawRect(selX + 26, selY + 18, 2, 10, 0xFF00FFFF);
+            }
+
+            drawTextOutlined("ПОЧИНЕНО:", 20, 50, 0xFFAAAAAA);
             drawRect(100, 50, fixedCount * 20, 10, 0xFF00FF00);
+            
+            drawTextOutlined("ВЛЕВО/ВПРАВО: ВЫБОР", 20, 240, 0xFFFFFF00);
+            drawTextOutlined("КВАДРАТ: СНЯТЬ/ПОСТАВИТЬ", 180, 240, 0xFFFFFF00);
+            drawTextOutlined("ТРЕУГОЛЬНИК: ПРОШИТЬ", 380, 240, 0xFFFFFF00);
         }
         else if (state == 4) { 
-            drawText("ДЕЙСТВИЕ", SCREEN_WIDTH/2 - 40, 60, 0xFFFFFF00);
-            if (showFail > 0) { drawText("ОШИБКА", SCREEN_WIDTH/2 - 30, 120, 0xFFFF0000); }
+            drawTextOutlined("ПРОШИВКА ДЕТАЛИ", SCREEN_WIDTH/2 - 60, 60, 0xFFFFFF00);
+            if (showFail > 0) { drawTextOutlined("ОШИБКА", SCREEN_WIDTH/2 - 30, 120, 0xFFFF0000); }
             else {
                 for (int i = 0; i < comboLength; i++) {
                     int cx = 110 + i * 40, cy = 100;
@@ -278,14 +311,15 @@ int main() {
                     if (type == 3) { for (int j = 0; j < 6; j++) { drawRect(cx+6+j, cy+16-j*2, 2, 2, 0xFFFFFFFF); drawRect(cx+17-j, cy+16-j*2, 2, 2, 0xFFFFFFFF); } drawRect(cx+8, cy+16, 8, 2, 0xFFFFFFFF); }
                 }
             }
+            drawTextOutlined("ПОВТОРИ КОМБИНАЦИЮ КНОПОК", 100, 240, 0xFFAAAAAA);
         }
         else if (state == 6) { 
-            drawText("ИМПЛАНТ ГОТОВ!", 160, 60, 0xFF00FF00);
-            drawCover(210, 100, 0); drawAntenna(210, 100);
-            drawText("КЛИЕНТ ДОВОЛЕН", 160, 180, 0xFFFFFFFF);
+            drawTextOutlined("ИМПЛАНТ ГОТОВ!", 160, 60, 0xFF00FF00);
+            drawRect(210, 100, 30, 30, 0xFF222222); drawAntenna(210, 100, 0);
+            drawTextOutlined("КЛИЕНТ ДОВОЛЕН", 160, 180, 0xFFFFFFFF);
+            drawTextOutlined("НАЖМИ КВАДРАТ ДЛЯ НОВОГО ЗАКАЗА", 100, 240, 0xFFAAAAAA);
         }
 
-        // Курсор виден всегда
         drawRect(cursorX - 2, cursorY - 2, 5, 5, 0xFFFF00FF);
         drawRect(cursorX - 1, cursorY - 1, 3, 3, 0xFFFFFFFF);
 
