@@ -58,7 +58,7 @@ void drawChar(char c, int x, int y, unsigned int color) {
     for (int row = 0; row < 7; row++) {
         for (int col = 0; col < 5; col++) {
             if (pattern[row] & (1 << (4 - col))) {
-                drawRect(x + col * 2, y + row * 2, 2, 2, color); // Масштаб х2 для пиксельности
+                drawRect(x + col * 2, y + row * 2, 2, 2, color); // Масштаб х2
             }
         }
     }
@@ -68,9 +68,14 @@ void drawText(const char* text, int x, int y, unsigned int color) {
     int cx = x;
     while (*text) {
         if (*text != ' ') drawChar(*text, cx, y, color);
-        cx += 12; // Ширина буквы + пробел
+        cx += 12;
         text++;
     }
+}
+
+// Генерация новой последовательности
+void generateCombo(int *combo) {
+    for(int i=0; i<4; i++) combo[i] = rand() % 4;
 }
 
 // --- ГЛАВНЫЙ КОД ---
@@ -81,73 +86,60 @@ int main() {
     sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
     SceCtrlData pad;
     
-    srand(0x12345678); // Инициализация рандома
+    srand(0x12345678);
 
     int state = 0; 
     int hasPart = 0; 
     int partInstalled = 0; 
-    
-    // Курсор
     int cursorX = SCREEN_WIDTH / 2;
     int cursorY = SCREEN_HEIGHT / 2;
     
-    // Мини-игра
     int combo[4] = {0, 1, 2, 3};
     int miniGameIndex = 0;
     int failTimer = 0;
     int showFail = 0;
-    
     int prevButtons = 0;
-
-    // Генерация новой последовательности
-    void generateCombo() {
-        for(int i=0; i<4; i++) combo[i] = rand() % 4;
-        miniGameIndex = 0;
-        failTimer = 0;
-        showFail = 0;
-    }
 
     while (1) {
         sceCtrlPeekBufferPositive(&pad, 1);
         
         // Движение курсора (Стик и Крестовина)
-        if (pad.Lx < 100 || (pad.Buttons & PSP_CTRL_LEFT)) cursorX -= 4;
-        if (pad.Lx > 150 || (pad.Buttons & PSP_CTRL_RIGHT)) cursorX += 4;
-        if (pad.Ly < 100 || (pad.Buttons & PSP_CTRL_UP)) cursorY -= 4;
-        if (pad.Ly > 150 || (pad.Buttons & PSP_CTRL_DOWN)) cursorY += 4;
+        if (pad.Lx < 100 || (pad.Buttons & PSP_CTRL_LEFT)) cursorX -= 5;
+        if (pad.Lx > 150 || (pad.Buttons & PSP_CTRL_RIGHT)) cursorX += 5;
+        if (pad.Ly < 100 || (pad.Buttons & PSP_CTRL_UP)) cursorY -= 5;
+        if (pad.Ly > 150 || (pad.Buttons & PSP_CTRL_DOWN)) cursorY += 5;
         
-        // Ограничение курсора
         if (cursorX < 10) cursorX = 10;
         if (cursorX > SCREEN_WIDTH - 10) cursorX = SCREEN_WIDTH - 10;
         if (cursorY < 10) cursorY = 10;
         if (cursorY > SCREEN_HEIGHT - 10) cursorY = SCREEN_HEIGHT - 10;
 
         if (state == 0) {
-            // Взять деталь (навести на левый квадрат)
+            // Взять деталь
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
                 if (cursorX > 80 && cursorX < 140 && cursorY > 100 && cursorY < 160) {
                     hasPart = 1; state = 1;
                 }
             }
         } else if (state == 1) {
-            // Установить деталь (навести на правый квадрат)
+            // Установить деталь
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
                 if (cursorX > 320 && cursorX < 380 && cursorY > 100 && cursorY < 160) {
                     partInstalled = 1; state = 2;
                 }
             }
         } else if (state == 2) {
-            // Прошить (навести на центр и нажать треугольник)
+            // Прошить
             if ((pad.Buttons & PSP_CTRL_TRIANGLE) && !(prevButtons & PSP_CTRL_TRIANGLE)) {
                 if (cursorX > SCREEN_WIDTH/2 - 30 && cursorX < SCREEN_WIDTH/2 + 30 && 
                     cursorY > SCREEN_HEIGHT/2 - 30 && cursorY < SCREEN_HEIGHT/2 + 30) {
-                    state = 3; generateCombo();
+                    state = 3; generateCombo(combo); miniGameIndex = 0;
                 }
             }
         } else if (state == 3) {
             if (showFail > 0) {
                 showFail--;
-                if (showFail == 0) generateCombo();
+                if (showFail == 0) { generateCombo(combo); miniGameIndex = 0; }
             } else {
                 int pressed = -1;
                 if ((pad.Buttons & PSP_CTRL_CROSS) && !(prevButtons & PSP_CTRL_CROSS)) pressed = 0;
@@ -158,9 +150,9 @@ int main() {
                 if (pressed != -1) {
                     if (pressed == combo[miniGameIndex]) {
                         miniGameIndex++;
-                        if (miniGameIndex >= 4) { state = 0; hasPart = 0; partInstalled = 0; } // Успех
+                        if (miniGameIndex >= 4) { state = 0; hasPart = 0; partInstalled = 0; } 
                     } else {
-                        showFail = 60; // Показать ошибку на секунду
+                        showFail = 60; 
                     }
                 }
             }
@@ -169,33 +161,29 @@ int main() {
         prevButtons = pad.Buttons;
 
         // --- РЕНДЕР ---
-        // Пиксельный фон (сетка)
         drawRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0xFF111111);
         for(int i=0; i<SCREEN_WIDTH; i+=16) drawRect(i, 0, 1, SCREEN_HEIGHT, 0xFF222222);
         for(int j=0; j<SCREEN_HEIGHT; j+=16) drawRect(0, j, SCREEN_WIDTH, 1, 0xFF222222);
 
-        // Верхняя панель
         drawRect(0, 0, SCREEN_WIDTH, 30, 0xFF0A0A0A);
         drawRect(0, 30, SCREEN_WIDTH, 2, 0xFF00FFFF);
         drawText("ДЕНЬ 1", 10, 8, 0xFF00FFFF);
-        drawText("НЕ НАЛОЖАЙ", SCREEN_WIDTH - 110, 8, 0xFFFF0000); // Красный текст
+        drawText("НЕ НАЛОЖАЙ", SCREEN_WIDTH - 110, 8, 0xFFFF0000);
 
         if (state == 0) {
             drawText("ВОЗЬМИ ДЕТАЛЬ", 80, 60, 0xFFFFFFFF);
-            drawRect(80, 100, 60, 60, 0xFF333333); // Слот 1
-            drawRect(80, 100, 60, 2, 0xFFFFFF00);
-            drawRect(80, 158, 60, 2, 0xFFFFFF00);
-            drawRect(80, 100, 2, 60, 0xFFFFFF00);
-            drawRect(138, 100, 2, 60, 0xFFFFFF00);
+            drawRect(80, 100, 60, 60, 0xFF333333);
+            // Рисуем чип связи (антенна и плата)
+            drawRect(90, 110, 40, 40, 0xFF00FF00);
+            drawRect(100, 90, 5, 20, 0xFFFFFF00);
+            drawRect(120, 95, 5, 15, 0xFFFFFF00);
         } 
         else if (state == 1) {
             drawText("УСТАНОВИ ДЕТАЛЬ", 280, 60, 0xFFFFFFFF);
-            if (hasPart) drawRect(80, 100, 60, 60, 0xFF00FF00); // Деталь в руках
-            drawRect(320, 100, 60, 60, 0xFF333333); // Слот 2
-            drawRect(320, 100, 60, 2, 0xFFFFFF00);
-            drawRect(320, 158, 60, 2, 0xFFFFFF00);
-            drawRect(320, 100, 2, 60, 0xFFFFFF00);
-            drawRect(378, 100, 2, 60, 0xFFFFFF00);
+            if (hasPart) drawRect(80, 100, 60, 60, 0xFF00FF00); // В руках
+            
+            drawRect(320, 100, 60, 60, 0xFF333333); // Слот
+            if (partInstalled) drawRect(330, 110, 40, 40, 0xFF00FF00); // Внутри
         }
         else if (state == 2) {
             drawText("ПРОШИТЬ ИМПЛАНТ", SCREEN_WIDTH/2 - 90, 80, 0xFFFFFFFF);
@@ -211,29 +199,27 @@ int main() {
             if (showFail > 0) {
                 drawText("ОШИБКА", SCREEN_WIDTH/2 - 30, 120, 0xFFFF0000);
             } else {
-                // Рисуем последовательность кнопок (символы)
                 for (int i = 0; i < 4; i++) {
                     int cx = 160 + i * 40;
                     int cy = 100;
                     if (i < miniGameIndex) {
-                        drawRect(cx, cy, 24, 24, 0xFF555555); // Пройдено
+                        drawRect(cx, cy, 24, 24, 0xFF555555);
                     } else if (i == miniGameIndex) {
-                        drawRect(cx, cy, 24, 24, 0xFF00FFFF); // Текущее
+                        drawRect(cx, cy, 24, 24, 0xFF00FFFF);
                     } else {
-                        // Показываем будущие кнопки (иконки)
                         drawRect(cx, cy, 24, 24, 0xFF333333);
-                        if (combo[i] == 0) drawText("X", cx + 6, cy + 4, 0xFFFFFFFF); // Крест
-                        if (combo[i] == 1) drawText("O", cx + 6, cy + 4, 0xFFFFFFFF); // Круг
-                        if (combo[i] == 2) drawText("[]", cx + 4, cy + 4, 0xFFFFFFFF); // Квадрат
-                        if (combo[i] == 3) drawText("^", cx + 6, cy + 4, 0xFFFFFFFF); // Треугольник
+                        if (combo[i] == 0) drawText("X", cx + 6, cy + 4, 0xFFFFFFFF);
+                        if (combo[i] == 1) drawText("O", cx + 6, cy + 4, 0xFFFFFFFF);
+                        if (combo[i] == 2) drawText("[]", cx + 4, cy + 4, 0xFFFFFFFF);
+                        if (combo[i] == 3) drawText("^", cx + 6, cy + 4, 0xFFFFFFFF);
                     }
                 }
             }
         }
 
-        // Рисуем Курсор (Точка)
-        drawRect(cursorX - 2, cursorY - 2, 5, 5, 0xFFFF00FF); // Маджента
-        drawRect(cursorX - 1, cursorY - 1, 3, 3, 0xFFFFFFFF); // Белый центр
+        // Курсор (Точка)
+        drawRect(cursorX - 2, cursorY - 2, 5, 5, 0xFFFF00FF);
+        drawRect(cursorX - 1, cursorY - 1, 3, 3, 0xFFFFFFFF);
 
         sceDisplayWaitVblankStart();
     }
