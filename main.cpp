@@ -24,7 +24,7 @@ void drawRect(int x, int y, int w, int h, unsigned int color) {
     }
 }
 
-// Шрифт (сокращенный)
+// Шрифт
 void drawChar(char c, int x, int y, unsigned int color) {
     unsigned char pattern[7] = {0};
     switch(c) {
@@ -66,7 +66,7 @@ void drawText(const char* text, int x, int y, unsigned int color) {
     }
 }
 
-// --- УЛУЧШЕННЫЕ МОДЕЛЬКИ ---
+// --- МОДЕЛЬКИ ---
 void drawPart(int type, int x, int y, int isBroken) {
     unsigned int baseC = 0xFF004400; unsigned int chipC = 0xFF00FF00; unsigned int goldC = 0xFFFFFF00;
     if (isBroken) { baseC = 0xFF220000; chipC = 0xFFFF0000; goldC = 0xFF000000; }
@@ -83,20 +83,14 @@ void drawPart(int type, int x, int y, int isBroken) {
     if (isBroken) { for(int i=0; i<6; i++) drawRect(x + 6 + i*3, y + 6 + i*3, 2, 2, 0xFFFFFFFF); drawRect(x + 18, y + 18, 6, 6, 0xFF000000); }
 }
 
-// Крышка чипа
 void drawCover(int x, int y, int isOpen) {
-    if (isOpen) {
-        drawRect(x, y, 30, 4, 0xFF555555); // Открытая крышка
-    } else {
-        drawRect(x, y, 30, 30, 0xFF222222); // Закрытая крышка
-        drawRect(x + 5, y + 5, 20, 20, 0xFF333333); // Текстура
-    }
+    if (isOpen) drawRect(x, y, 30, 4, 0xFF555555);
+    else { drawRect(x, y, 30, 30, 0xFF222222); drawRect(x + 5, y + 5, 20, 20, 0xFF333333); }
 }
 
-// Антенна
 void drawAntenna(int x, int y) {
-    drawRect(x + 13, y - 10, 4, 10, 0xFF00FFFF); // Стержень
-    drawRect(x + 12, y - 12, 6, 2, 0xFFFFFFFF); // Наконечник
+    drawRect(x + 13, y - 10, 4, 10, 0xFF00FFFF);
+    drawRect(x + 12, y - 12, 6, 2, 0xFFFFFFFF);
 }
 
 void generateCombo(int *combo, int length) { for(int i=0; i<length; i++) combo[i] = rand() % 4; }
@@ -109,14 +103,6 @@ int main() {
     srand(0x12345678);
 
     int state = 0; 
-    // 0: Стол покупателя (берем)
-    // 1: Наш стол (осмотр/разбор)
-    // 2: Диагностика (шкала)
-    // 3: Ремонт (линейка)
-    // 4: Мини-игра (разбор/прошивка)
-    // 5: Сборка заказа (с нуля)
-    // 6: Финал
-    
     int cursorX = SCREEN_WIDTH / 2;
     int cursorY = SCREEN_HEIGHT / 2;
     
@@ -126,7 +112,7 @@ int main() {
     int empty[9] = {0};
     int selectedPart = 0;
     int partsToFix = 0;
-    int fixedCount = 0;
+    int fixedCount = 0; // СБРОС ЭТОГО ПАРАМЕТРА ИСПРАВЛЯЕТ БАГ
     int holdingImplant = 0;
     
     int combo[6] = {0}; 
@@ -135,13 +121,6 @@ int main() {
     int showFail = 0;
     int prevButtons = 0;
     int diagTimer = 0;
-    int isOrder = 0; // Заказ или ремонт
-
-    const char* partInfo[] = {
-        "ЧИП: КИБЕРДЕКА", "КОНДЕНСАТОР: ПИТАНИЕ", "АНТЕННА: СВЯЗЬ", 
-        "ПАМЯТЬ: 128 ГБ", "РАЗЪЕМ: ДАННЫЕ", "КАТУШКА: СТАБИЛИЗАТОР",
-        "СЕНСОР: ТЕМПЕРАТУРА", "БАТАРЕЯ: 100%", "ОПТИКА: НОЧНОЕ ВИДЕНИЕ"
-    };
 
     while (1) {
         sceCtrlPeekBufferPositive(&pad, 1);
@@ -153,28 +132,25 @@ int main() {
         if (cursorX < 10) cursorX = 10; if (cursorX > SCREEN_WIDTH - 10) cursorX = SCREEN_WIDTH - 10;
         if (cursorY < 10) cursorY = 10; if (cursorY > SCREEN_HEIGHT - 10) cursorY = SCREEN_HEIGHT - 10;
 
-        // --- ЛОГИКА ---
-        if (state == 0) { // Стол клиента
+        if (state == 0) { 
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
-                if (cursorX > 50 && cursorX < 150 && cursorY > 100 && cursorY < 180) {
-                    holdingImplant = 1;
-                }
+                if (cursorX > 50 && cursorX < 150 && cursorY > 100 && cursorY < 180) holdingImplant = 1;
             }
             if (holdingImplant && cursorX > 250) {
                 holdingImplant = 0;
                 state = 1;
             }
         } 
-        else if (state == 1) { // Наш стол
+        else if (state == 1) { 
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
                 state = 4; comboLength = 6; generateCombo(combo, comboLength); miniGameIndex = 0;
             }
         } 
-        else if (state == 2) { // Диагностика
+        else if (state == 2) { 
             diagTimer += 2;
             if (diagTimer >= 100) { state = 3; diagTimer = 0; }
         }
-        else if (state == 3) { // Ремонт
+        else if (state == 3) { 
             if ((pad.Buttons & PSP_CTRL_LEFT) && !(prevButtons & PSP_CTRL_LEFT)) selectedPart--;
             if ((pad.Buttons & PSP_CTRL_RIGHT) && !(prevButtons & PSP_CTRL_RIGHT)) selectedPart++;
             if (selectedPart < 0) selectedPart = 0;
@@ -191,9 +167,10 @@ int main() {
                 }
             }
 
+            // Если починили ВСЕ, переходим к финалу
             if (fixedCount >= partsToFix) { state = 6; }
         } 
-        else if (state == 4) { // Мини-игра
+        else if (state == 4) { 
             if (showFail > 0) {
                 showFail--;
                 if (showFail == 0) { generateCombo(combo, comboLength); miniGameIndex = 0; }
@@ -207,10 +184,15 @@ int main() {
                     if (pressed == combo[miniGameIndex]) {
                         miniGameIndex++;
                         if (miniGameIndex >= comboLength) { 
-                            if (state == 1) { // После разбора
-                                state = 2; // Начинаем диагностику
+                            if (state == 4 && comboLength == 6) { 
+                                state = 2; 
+                                // Инициализация ремонта (рандом поломок и сброс счетчика)
+                                fixedCount = 0;
+                                partsToFix = 3 + rand() % 3;
+                                for(int i=0; i<9; i++) { broken[i] = 0; empty[i] = 0; }
+                                for(int i=0; i<partsToFix; i++) { broken[rand() % 9] = 1; }
                             } else {
-                                state = 3; // Вернулись в ремонт
+                                state = 3; 
                             }
                         } 
                     } else { showFail = 60; }
@@ -239,7 +221,7 @@ int main() {
         drawText("РИПЕРДОК", 10, 8, 0xFF00FFFF);
         
         if (state == 0) { 
-            drawRect(50, 100, 100, 80, 0xFF333333); // Стол клиента
+            drawRect(50, 100, 100, 80, 0xFF333333); 
             if (!holdingImplant) {
                 drawPart(0, 80, 120, 1);
                 drawText("КЛИЕНТ ЖДЕТ", 70, 80, 0xFFFFFFFF);
@@ -252,7 +234,7 @@ int main() {
             drawCover(225, 130, 0);
             drawAntenna(225, 130);
         }
-        else if (state == 2) { // Диагностика
+        else if (state == 2) { 
             drawText("ДИАГНОСТИКА...", SCREEN_WIDTH/2 - 60, 100, 0xFFFFFF00);
             drawRect(SCREEN_WIDTH/2 - 100, 130, 200, 10, 0xFF333333);
             drawRect(SCREEN_WIDTH/2 - 100, 130, diagTimer * 2, 10, 0xFF00FFFF);
@@ -266,7 +248,6 @@ int main() {
                 if (empty[i]) { drawRect(px, py, 30, 30, 0xFF000000); }
                 else { drawPart(parts[i], px, py, broken[i]); }
                 if (i == selectedPart) {
-                    // Уголки выделения
                     drawRect(px - 2, py - 2, 10, 2, 0xFF00FFFF);
                     drawRect(px - 2, py - 2, 2, 10, 0xFF00FFFF);
                     drawRect(px + 22, py - 2, 10, 2, 0xFF00FFFF);
@@ -277,6 +258,9 @@ int main() {
                     drawRect(px + 30, py + 22, 2, 10, 0xFF00FFFF);
                 }
             }
+            // Выводим счетчик починенных
+            drawText("ПОЧИНЕНО:", 20, 50, 0xFFAAAAAA);
+            drawRect(100, 50, fixedCount * 20, 10, 0xFF00FF00);
         }
         else if (state == 4) { 
             drawText("ДЕЙСТВИЕ", SCREEN_WIDTH/2 - 40, 60, 0xFFFFFF00);
@@ -301,10 +285,9 @@ int main() {
             drawText("КЛИЕНТ ДОВОЛЕН", 160, 180, 0xFFFFFFFF);
         }
 
-        if (state == 0 && holdingImplant) {
-            drawRect(cursorX - 2, cursorY - 2, 5, 5, 0xFFFF00FF);
-            drawRect(cursorX - 1, cursorY - 1, 3, 3, 0xFFFFFFFF);
-        }
+        // Курсор виден всегда
+        drawRect(cursorX - 2, cursorY - 2, 5, 5, 0xFFFF00FF);
+        drawRect(cursorX - 1, cursorY - 1, 3, 3, 0xFFFFFFFF);
 
         sceDisplayWaitVblankStart();
     }
