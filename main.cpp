@@ -1,10 +1,8 @@
 #include <pspkernel.h>
 #include <pspdisplay.h>
 #include <pspgu.h>
-#include <pspctrl.h>
 #include <pspgum.h>
-#include <stdio.h>
-#include <string.h>
+#include <pspctrl.h>
 
 PSP_MODULE_INFO("Night City Ripperdoc", 0, 1, 1);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
@@ -15,7 +13,6 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
 
 static unsigned int __attribute__((aligned(16))) list[65536];
 static unsigned int __attribute__((aligned(16))) framebuffer[2][BUF_WIDTH * SCREEN_HEIGHT];
-static unsigned int __attribute__((aligned(16))) zbuffer[BUF_WIDTH * SCREEN_HEIGHT];
 
 struct Vertex {
     unsigned int color;
@@ -33,152 +30,101 @@ void drawRect(float x, float y, float w, float h, unsigned int color) {
     sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, v);
 }
 
-void drawDigit(int num, float x, float y, float size, unsigned int color) {
-    const int segments[10][7] = {
-        {1,1,1,1,1,1,0}, {0,1,1,0,0,0,0}, {1,1,0,1,1,0,1}, {1,1,1,1,0,0,1}, {0,1,1,0,0,1,1},
-        {1,0,1,1,0,1,1}, {1,0,1,1,1,1,1}, {1,1,1,0,0,0,0}, {1,1,1,1,1,1,1}, {1,1,1,1,0,1,1}
-    };
-    float t = size / 5.0f;
-    if (segments[num][0]) drawRect(x, y+size-t, size, t, color);
-    if (segments[num][1]) drawRect(x+size-t, y+size/2, t, size/2, color);
-    if (segments[num][2]) drawRect(x+size-t, y, t, size/2, color);
-    if (segments[num][3]) drawRect(x, y, size, t, color);
-    if (segments[num][4]) drawRect(x, y, t, size/2, color);
-    if (segments[num][5]) drawRect(x, y+size/2, t, size/2, color);
-    if (segments[num][6]) drawRect(x, y+size/2-t/2, size, t, color);
+// Шрифт (только для нужных символов)
+unsigned char font8x8[256][8] = {
+    [' '] = {0,0,0,0,0,0,0,0},
+    ['Э'] = {0x3C, 0x42, 0x02, 0x1E, 0x02, 0x42, 0x3C, 0x00},
+    ['т'] = {0x00, 0x00, 0x7E, 0x18, 0x18, 0x18, 0x18, 0x00},
+    ['о'] = {0x00, 0x00, 0x3C, 0x42, 0x42, 0x42, 0x3C, 0x00},
+    [' '] = {0,0,0,0,0,0,0,0},
+    ['т'] = {0x00, 0x00, 0x7E, 0x18, 0x18, 0x18, 0x18, 0x00},
+    ['в'] = {0x00, 0x00, 0x7C, 0x42, 0x7C, 0x42, 0x7C, 0x00},
+    ['о'] = {0x00, 0x00, 0x3C, 0x42, 0x42, 0x42, 0x3C, 0x00},
+    ['й'] = {0x24, 0x00, 0x42, 0x42, 0x42, 0x42, 0x3E, 0x00},
+    [' '] = {0,0,0,0,0,0,0,0},
+    ['1'] = {0x08, 0x18, 0x08, 0x08, 0x08, 0x08, 0x1C, 0x00},
+    [' '] = {0,0,0,0,0,0,0,0},
+    ['д'] = {0x00, 0x00, 0x1C, 0x24, 0x24, 0x7E, 0x42, 0x00},
+    ['е'] = {0x00, 0x00, 0x3C, 0x42, 0x7E, 0x40, 0x3C, 0x00},
+    ['н'] = {0x00, 0x00, 0x42, 0x42, 0x7E, 0x42, 0x42, 0x00},
+    ['ь'] = {0x00, 0x00, 0x40, 0x7C, 0x42, 0x42, 0x7C, 0x00},
+    [' '] = {0,0,0,0,0,0,0,0},
+    ['Н'] = {0x42, 0x42, 0x42, 0x7E, 0x42, 0x42, 0x42, 0x00},
+    ['Е'] = {0x7E, 0x40, 0x40, 0x7C, 0x40, 0x40, 0x7E, 0x00},
+    [' '] = {0,0,0,0,0,0,0,0},
+    ['Н'] = {0x42, 0x42, 0x42, 0x7E, 0x42, 0x42, 0x42, 0x00},
+    ['А'] = {0x18, 0x24, 0x42, 0x42, 0x7E, 0x42, 0x42, 0x00},
+    ['Л'] = {0x1C, 0x24, 0x24, 0x24, 0x24, 0x24, 0x44, 0x00},
+    ['О'] = {0x3C, 0x42, 0x42, 0x42, 0x42, 0x42, 0x3C, 0x00},
+    ['Ж'] = {0x36, 0x36, 0x36, 0x1C, 0x36, 0x36, 0x36, 0x00},
+    ['А'] = {0x18, 0x24, 0x42, 0x42, 0x7E, 0x42, 0x42, 0x00},
+    ['Й'] = {0x24, 0x42, 0x46, 0x4A, 0x52, 0x62, 0x42, 0x00},
+};
+
+void drawChar(char c, float x, float y, float scale, unsigned int color) {
+    for (int row = 0; row < 8; row++) {
+        for (int col = 0; col < 8; col++) {
+            if (font8x8[(int)c][row] & (1 << (7 - col))) {
+                drawRect(x + col * scale, y + row * scale, scale, scale, color);
+            }
+        }
+    }
 }
 
-void drawNumber(long long num, float x, float y, float size, unsigned int color) {
-    char buf[32];
-    sprintf(buf, "%lld", num);
-    for (int i = 0; i < (int)strlen(buf); i++) {
-        drawDigit(buf[i] - '0', x + i * (size + 2), y, size, color);
+void drawText(const char *text, float x, float y, float scale, unsigned int color) {
+    while (*text) {
+        if (*text == '\n') {
+            y += 8 * scale + 4;
+        } else {
+            drawChar(*text, x, y, scale, color);
+            x += 8 * scale;
+        }
+        text++;
     }
 }
 
 int main() {
     sceGuInit();
     sceGuStart(GU_DIRECT, list);
-    
     sceGuDrawBuffer(GU_PSM_8888, framebuffer[0], BUF_WIDTH);
     sceGuDispBuffer(SCREEN_WIDTH, SCREEN_HEIGHT, framebuffer[1], BUF_WIDTH);
-    sceGuDepthBuffer(zbuffer, BUF_WIDTH);
-    
     sceGuOffset(2048 - (SCREEN_WIDTH / 2), 2048 - (SCREEN_HEIGHT / 2));
     sceGuViewport(2048, 2048, SCREEN_WIDTH, SCREEN_HEIGHT);
     sceGuDepthRange(65535, 0);
     sceGuScissor(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
     sceGuEnable(GU_SCISSOR_TEST);
-    
     sceGuDisable(GU_DEPTH_TEST);
     sceGuDisable(GU_BLEND);
-    sceGuDisable(GU_TEXTURE_2D);
-    
     sceGuFinish();
     sceGuSync(0, 0);
     sceDisplayWaitVblankStart();
     sceGuDisplay(GU_TRUE);
 
-    sceCtrlSetSamplingCycle(0);
-    sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
-    SceCtrlData pad;
-
-    long long eddies = 0;
-    int autoInstallers = 0;
-    int softwareLevel = 1;
-    float installProgress = 0.0f;
-    int installing = 0;
-    int prevButtons = 0;
-    int frameCounter = 0;
-
     while (1) {
-        sceCtrlPeekBufferPositive(&pad, 1);
-        frameCounter++;
-
-        if ((pad.Buttons & PSP_CTRL_CROSS) && !(prevButtons & PSP_CTRL_CROSS)) {
-            if (!installing) { installing = 1; installProgress = 0.0f; }
-        }
-
-        if (installing) {
-            if (pad.Buttons & PSP_CTRL_CROSS) {
-                installProgress += 0.02f;
-                if (installProgress >= 1.0f) {
-                    installing = 0;
-                    eddies += 10 * softwareLevel;
-                }
-            } else {
-                installing = 0; installProgress = 0.0f;
-            }
-        }
-
-        if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
-            if (eddies >= 50) { eddies -= 50; autoInstallers++; }
-        }
-
-        if ((pad.Buttons & PSP_CTRL_CIRCLE) && !(prevButtons & PSP_CTRL_CIRCLE)) {
-            int cost = 100 * softwareLevel;
-            if (eddies >= cost) { eddies -= cost; softwareLevel++; }
-        }
-
-        if (frameCounter >= 60) {
-            frameCounter = 0;
-            eddies += autoInstallers * 2;
-        }
-
-        prevButtons = pad.Buttons;
-
         sceGuStart(GU_DIRECT, list);
-        
-        // Очищаем экран
-        sceGuClearColor(0xFF1A0A2E); 
+        sceGuClearColor(0xFF444444); // Серый
         sceGuClear(GU_COLOR_BUFFER_BIT);
 
         sceGumMatrixMode(GU_PROJECTION);
         sceGumLoadIdentity();
         sceGumOrtho(0, SCREEN_WIDTH, SCREEN_HEIGHT, 0, -1, 1);
-        sceGumMatrixMode(GU_VIEW);
-        sceGumLoadIdentity();
         sceGumMatrixMode(GU_MODEL);
         sceGumLoadIdentity();
 
-        // 1. Верхняя панель
-        drawRect(0, 0, SCREEN_WIDTH, 50, 0xFF222233);
-        drawRect(0, 48, SCREEN_WIDTH, 2, 0xFF00FFFF); 
-        drawNumber(eddies, 10, 10, 24, 0xFF00FFFF);
-
-        // 2. Центральная зона
-        drawRect(SCREEN_WIDTH/2 - 80, 70, 160, 120, 0xFF00FF00); 
-        drawRect(SCREEN_WIDTH/2 - 75, 75, 150, 110, 0xFF111122); 
-
-        if (installing) {
-            drawRect(SCREEN_WIDTH/2 - 70, 170, 140, 10, 0xFF333333); 
-            drawRect(SCREEN_WIDTH/2 - 70, 170, (int)(140 * installProgress), 10, 0xFFFFFF00); 
-        } else {
-            drawRect(SCREEN_WIDTH/2 - 60, 120, 120, 20, 0xFF444455); 
-            drawDigit(1, SCREEN_WIDTH/2 - 10, 125, 10, 0xFFFFFFFF); 
-        }
-
-        // 3. Нижняя панель
-        drawRect(20, 210, 200, 50, 0xFF00AAFF); 
-        drawRect(25, 215, 190, 40, 0xFF0A1A2A); 
-        drawRect(30, 225, 30, 20, 0xFFFFFFFF); 
-        drawDigit(2, 80, 220, 20, 0xFFFFFFFF); 
-        drawNumber(autoInstallers, 120, 220, 16, 0xFF00AAFF);
+        // 1. Серый стол
+        drawRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0xFF555555);
         
-        drawRect(260, 210, 200, 50, 0xFFAA00FF); 
-        drawRect(265, 215, 190, 40, 0xFF1A0A2A); 
-        drawRect(270, 225, 30, 20, 0xFFFFFFFF); 
-        drawDigit(3, 320, 220, 20, 0xFFFFFFFF); 
-        drawNumber(softwareLevel, 360, 220, 16, 0xFFAA00FF);
+        // 2. Синий презент
+        drawRect(SCREEN_WIDTH/2 - 30, 100, 60, 60, 0xFF0000FF);
+
+        // 3. Текст
+        drawText("ЭТО ТВОЙ 1 ДЕНЬ", 40, 200, 2.0f, 0xFFFFFFFF);
+        drawText("НЕ НАЛОЖАЙ", 120, 230, 2.0f, 0xFFFFFFFF);
 
         sceGuFinish();
         sceGuSync(0, 0);
         sceDisplayWaitVblankStart();
         sceGuSwapBuffers();
     }
-
-    sceGuDisplay(GU_FALSE);
-    sceGuTerm();
-    sceKernelExitGame();
     return 0;
 }
