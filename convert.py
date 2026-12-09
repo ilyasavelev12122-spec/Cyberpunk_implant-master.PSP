@@ -1,43 +1,46 @@
 import os
 from PIL import Image
 
-os.makedirs('assets', exist_ok=True)
-
 with open('textures.h', 'w') as f:
     f.write('#ifndef TEXTURES_H\n#define TEXTURES_H\n\n')
     
-    # ТОЧНЫЕ ИМЕНА ТВОИХ ФАЙЛОВ
-    files = ['Background.png', 'Metal-table.png', 'Chip.png']
+    # Имена файлов, которые лежат прямо в корне репозитория
+    files = ['Background.png', 'metal-table.png', 'chip.png']
     
     for filename in files:
-        if not os.path.exists(f'assets/{filename}'):
-            print(f"ОШИБКА: {filename} не найден в папке assets!")
-            continue
+        # Ищем файл прямо в текущей папке
+        if not os.path.exists(filename):
+            print(f"ОШИБКА: Файл {filename} не найден в корне! Проверь название.")
+            exit(1) 
             
-        # Имя переменной для C++ (background, metal-table -> metal_table, chip)
-        name = filename.replace('.png', '').lower().replace('-', '_')
-        img = Image.open(f'assets/{filename}').convert('RGBA')
+        print(f"Успешно найдено: {filename}")
         
-        # МАГИЯ ПЕРЕКРАСКИ
+        # Имя переменной для C++ (metal-table -> metal_table, chip -> chip)
+        name = filename.replace('.png', '').lower().replace('-', '_')
+        img = Image.open(filename).convert('RGBA')
+        
+        # 1. ПЕРЕКРАСКА ЧИПА В СИНИЙ (стекло)
         if name == 'chip':
+            print(" -> Перекрашиваю чип в синий...")
             pixels = img.load()
             for y in range(img.height):
                 for x in range(img.width):
                     r, g, b, a = pixels[x, y]
                     if a > 0: 
-                        # Делаем из зеленого синее стекло
-                        pixels[x, y] = (r // 4, g // 2, min(b + 100, 255), a)
-                        
+                        pixels[x, y] = (r // 4, g // 2, min(b + 150, 255), a)
+
+        # 2. ЗАТЕМНЕНИЕ СТОЛА
         if name == 'metal_table':
+            print(" -> Затемняю стол...")
             pixels = img.load()
             for y in range(img.height):
                 for x in range(img.width):
                     r, g, b, a = pixels[x, y]
-                    # Затемняем стол, чтобы фон выделялся
-                    pixels[x, y] = (int(r*0.6), int(g*0.6), int(b*0.6), a)
+                    pixels[x, y] = (int(r*0.5), int(g*0.5), int(b*0.5), a)
 
-        # Масштабируем (чтобы не сожрало память PSP)
+        # 3. МАСШТАБИРОВАНИЕ (защита памяти PSP)
         if img.width > 256 or img.height > 256:
+            print(f" -> Уменьшаю до 256x256...")
             img.thumbnail((256, 256))
             
         w, h = img.size
@@ -51,10 +54,10 @@ with open('textures.h', 'w') as f:
                 if a < 128:
                     color = 0x00000000
                 else:
-                    color = 0xFF000000 | (b << 16) | (g << 8) | r # ABGR
+                    color = 0xFF000000 | (b << 16) | (g << 8) | r # Формат ABGR для PSP
                 f.write(f'0x{color:08X},')
             f.write('\n')
         f.write('};\n\n')
 
     f.write('#endif\n')
-print("Текстуры готовы!")
+print("УСПЕХ! Текстуры скомпилированы в textures.h")
