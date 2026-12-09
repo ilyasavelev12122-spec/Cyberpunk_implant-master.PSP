@@ -193,34 +193,35 @@ int main() {
     long eddies = 0; 
     int isBuildFromScratch = 0;
     int clientType = 0; 
+    int animFrame = 0;
 
     while (1) {
         sceCtrlPeekBufferPositive(&pad, 1);
+        animFrame++;
 
-        if (pad.Lx < 100 || (pad.Buttons & PSP_CTRL_LEFT)) cursorX -= 3;
-        if (pad.Lx > 150 || (pad.Buttons & PSP_CTRL_RIGHT)) cursorX += 3;
-        if (pad.Ly < 100 || (pad.Buttons & PSP_CTRL_UP)) cursorY -= 3;
-        if (pad.Ly > 150 || (pad.Buttons & PSP_CTRL_DOWN)) cursorY += 3;
-        if (cursorX < 10) cursorX = 10; 
-        if (cursorX > SCREEN_WIDTH - 10) cursorX = SCREEN_WIDTH - 10;
-        if (cursorY < 10) cursorY = 10; 
-        if (cursorY > SCREEN_HEIGHT - 10) cursorY = SCREEN_HEIGHT - 10;
+        // Курсор двигается всегда (кроме мини-игр, где он не нужен)
+        if (state != 4 && state != 5) {
+            if (pad.Lx < 100 || (pad.Buttons & PSP_CTRL_LEFT)) cursorX -= 3;
+            if (pad.Lx > 150 || (pad.Buttons & PSP_CTRL_RIGHT)) cursorX += 3;
+            if (pad.Ly < 100 || (pad.Buttons & PSP_CTRL_UP)) cursorY -= 3;
+            if (pad.Ly > 150 || (pad.Buttons & PSP_CTRL_DOWN)) cursorY += 3;
+            if (cursorX < 10) cursorX = 10; 
+            if (cursorX > SCREEN_WIDTH - 10) cursorX = SCREEN_WIDTH - 10;
+            if (cursorY < 10) cursorY = 10; 
+            if (cursorY > SCREEN_HEIGHT - 10) cursorY = SCREEN_HEIGHT - 10;
+        }
 
         if (state == 0) { 
+            // Окно приема: клиент тянет имплант
             if ((pad.Buttons & PSP_CTRL_CROSS) && !(prevButtons & PSP_CTRL_CROSS)) {
                 isBuildFromScratch = (rand() % 100 < 20);
                 clientType = rand() % 3;
                 implantType = clientType;
-                
-                if (isBuildFromScratch) {
-                    state = 2; 
-                    diagTimer = 200; 
-                } else {
-                    state = 1; 
-                }
+                state = 1; // Имплант на столе
             }
         } 
         else if (state == 1) { 
+            // Осмотр на столе. Жмем квадрат чтобы начать разбор
             if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevButtons & PSP_CTRL_SQUARE)) {
                 state = 4; comboLength = 6; for(int i=0; i<6; i++) combo[i] = rand()%4; miniGameIndex = 0;
             }
@@ -368,17 +369,32 @@ int main() {
         prevButtons = pad.Buttons;
 
         // --- РЕНДЕР ---
-        if (state == 0) {
+        if (state == 0 || state == 1) {
             // Атмосфера мастерской
-            drawRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0xFF0F0F12);
-            drawRect(100, 80, 280, 150, 0xFF2A2A2A); // Стол
-            drawRect(40, 50, 80, 200, 0xFF1A1A1A); // Тень клиента
-            drawRect(50, 30, 60, 60, 0xFF151515); // Голова клиента
+            drawRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0xFF0F0F12); // Темный фон
             
-            drawImplantModel(clientType, 220, 140, !isBuildFromScratch); 
+            // Окно приема (свет с улицы)
+            drawRect(50, 40, 380, 200, 0xFF1A1A24); 
+            drawRect(60, 50, 360, 180, 0xFF2A2A3A); // Само окно
             
-            drawTextOutlined("ОСМОТРИТЕ ЗАКАЗ", 160, 200, 0xFFFFFFFF);
-            drawTextOutlined("НАЖМИТЕ X", 190, 220, 0xFF00FFFF);
+            // Силуэт клиента
+            drawRect(180, 60, 120, 160, 0xFF151515); // Тело
+            drawRect(210, 40, 60, 60, 0xFF101010); // Голова
+            
+            // Рука, протягивающая имплант
+            int handX = 300 + (animFrame % 20); // Легкая анимация руки
+            drawRect(handX, 130, 40, 20, 0xFF101010); // Рукав
+            
+            if (state == 0) {
+                drawImplantModel(clientType, handX + 30, 125, !isBuildFromScratch);
+                drawTextOutlined("КЛИЕНТ ПРИНЕС ИМПЛАНТ", 120, 220, 0xFFFFFFFF);
+                drawTextOutlined("НАЖМИТЕ X ЧТОБЫ ВЗЯТЬ", 130, 240, 0xFFFF0000);
+            } else {
+                // Имплант уже на столе
+                drawRect(100, 80, 280, 150, 0xFF2A2A2A); // Стол
+                drawImplantModel(clientType, 225, 130, !isBuildFromScratch);
+                drawTextOutlined("НАЖМИ КВАДРАТ ЧТОБЫ РАЗОБРАТЬ", 60, 220, 0xFFFFFFFF);
+            }
         } else {
             drawRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0xFF1A1A1A);
             drawRect(0, 80, SCREEN_WIDTH, 150, 0xFF2A2A2A);
@@ -393,11 +409,7 @@ int main() {
             if (temp == 0) numDigits = 1; else while(temp>0){numDigits++; temp/=10;}
             drawRect(SCREEN_WIDTH - 70, 8, numDigits * 15, 20, 0xFFFFFF00);
             
-            if (state == 1) { 
-                drawTextOutlined("ЖМИ КВАДРАТ ЧТОБЫ ВСКРЫТЬ", 40, 40, 0xFFFFFFFF);
-                drawImplantModel(clientType, 225, 130, !isBuildFromScratch);
-            }
-            else if (state == 2) { 
+            if (state == 2) { 
                 drawTextOutlined("ИДЕТ ПРОВЕРКА...", SCREEN_WIDTH/2 - 80, 100, 0xFFFFFF00);
                 drawRect(SCREEN_WIDTH/2 - 100, 130, 200, 10, 0xFF333333);
                 drawRect(SCREEN_WIDTH/2 - 100, 130, diagTimer, 10, 0xFF00FFFF); 
@@ -490,7 +502,8 @@ int main() {
             }
         }
 
-        if (state == 3 || (state == 6 && holdingFinished == 0)) {
+        // Курсор виден всегда (кроме мини-игр)
+        if (state != 4 && state != 5) {
             drawRect(cursorX - 2, cursorY - 2, 5, 5, 0xFFFF00FF);
             drawRect(cursorX - 1, cursorY - 1, 3, 3, 0xFFFFFFFF);
         }
